@@ -269,7 +269,7 @@
     .tab-pane { display: none; flex-direction: column; gap: 10px; }
     .tab-pane.active { display: flex; }
 
-    /* फॉर्म व क्विक प्रीसेट बटणे */
+    /* फॉर्म */
     .form-card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -279,26 +279,6 @@
       flex-direction: column;
       gap: 8px;
     }
-
-    .quick-presets {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-
-    .preset-chip {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      color: #334155;
-      padding: 4px 9px;
-      border-radius: 99px;
-      font-size: 11.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .preset-chip:hover { background: #e2e8f0; border-color: var(--primary); color: var(--primary); }
 
     .form-grid {
       display: grid;
@@ -556,15 +536,6 @@
     <!-- टॅब १: रोजचा हिशोब (डे-वाईज) -->
     <div class="tab-pane active" id="paneDaily">
       <div class="form-card">
-        <!-- वन-टॅप क्विक बटणे -->
-        <div class="quick-presets">
-          <span style="font-size:11px; font-weight:700; color:#64748b;">क्विक ॲड:</span>
-          <button class="preset-chip" onclick="quickAdd('चहा / नाश्ता / फूड', 'चहा', 20)">☕ चहा ₹२०</button>
-          <button class="preset-chip" onclick="quickAdd('चहा / नाश्ता / फूड', 'नाश्ता', 50)">🍱 नाश्ता ₹५०</button>
-          <button class="preset-chip" onclick="quickAdd('पेट्रोल / प्रवास', 'पेट्रोल', 200)">⛽ पेट्रोल ₹२००</button>
-          <button class="preset-chip" onclick="quickAdd('घर खर्च / किराणा', 'किराणा / भाजी', 100)">🛒 भाजी ₹१००</button>
-        </div>
-
         <div class="form-grid">
           <input type="date" id="txDate" />
           <select id="txType" onchange="updateCategories()">
@@ -1043,19 +1014,6 @@
         safeEl.style.background = "#eff6ff";
         safeEl.style.color = "#00529b";
       }
-    }
-
-    function quickAdd(cat, note, amt) {
-      transactions.unshift({
-        id: Date.now(),
-        date: getLocalTodayIST(),
-        type: "खर्च",
-        mode: document.getElementById("txMode").value,
-        cat,
-        note,
-        amt
-      });
-      saveAll();
     }
 
     function addTransaction() {
