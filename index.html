@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#00529b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>रोजचा जमा-खर्च आणि ईएमआय ट्रॅकर | प्रो एडिशन</title>
+  <title>माझा हिशोब | रोजचा जमा-खर्च</title>
   <style>
     :root {
       --primary: #00529b;
@@ -92,7 +92,7 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
     }
 
-    .brand h1 { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
     .brand span { font-size: 11px; color: #bae6fd; display: block; margin-top: 2px; }
 
     .header-actions { display: flex; gap: 6px; align-items: center; position: relative; }
@@ -481,8 +481,8 @@
 
   <header>
     <div class="brand">
-      <h1>रोजचा जमा-खर्च आणि ईएमआय ट्रॅकर</h1>
-      <span>मे २०२७ कर्जमुक्ती टार्गेट • प्रो एडिशन</span>
+      <h1>माझा हिशोब</h1>
+      <span>रोजचा जमा-खर्च</span>
     </div>
     <div class="header-actions">
       <button class="btn-sm" onclick="copyWhatsAppReport()">📲 रिपोर्ट</button>
@@ -1556,7 +1556,7 @@
 
       const totalBakiLoan = emiPlans.reduce((sum, p) => sum + getRemainingPrincipal(p), 0);
       const msg = [
-        `📊 *मासिक जमा-खर्च रिपोर्ट (${formatMonthMarathi(curYM)})*`,
+        `📊 *माझा हिशोब - मासिक रिपोर्ट (${formatMonthMarathi(curYM)})*`,
         `────────────────────`,
         `✅ *जमा:* ${formatINR(mJama)}`,
         `🔻 *खर्च वजा:* -${formatINR(mKharch)}`,
@@ -1580,7 +1580,7 @@
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `jama_kharch_${getLocalTodayIST()}.csv`;
+      a.download = `maza_hishob_${getLocalTodayIST()}.csv`;
       a.click();
     }
 
@@ -1589,7 +1589,7 @@
       const blob = new Blob([data], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `tracker_backup_${getLocalTodayIST()}.json`;
+      a.download = `maza_hishob_backup_${getLocalTodayIST()}.json`;
       a.click();
       localStorage.setItem(STORAGE_LAST_BACKUP, String(Date.now()));
       checkBackupNudge();
