@@ -135,7 +135,7 @@
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
       display: none;
       flex-direction: column;
-      min-width: 185px;
+      min-width: 215px;
       overflow: hidden;
       z-index: 30;
     }
@@ -166,6 +166,7 @@
       font-weight: 700;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       border-bottom: 1px solid #fde68a;
     }
 
@@ -395,7 +396,7 @@
 
     .btn-pay { background: var(--green); color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .btn-extra { background: var(--blue); color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-icon { background: #f1f5f9; border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 11px; cursor: pointer; color: #334155; font-weight: 600; }
+    .btn-icon { background: #f1f5f9; border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 11px; cursor: pointer; color: #334155; font-weight: 600; white-space: nowrap; }
     .btn-del { color: var(--red); border-color: #fecaca; background: #fef2f2; }
 
     /* लोन सिम्युलेटर */
@@ -597,10 +598,11 @@
       <button class="btn-sm" onclick="copyWhatsAppReport()">📲 रिपोर्ट</button>
       <button class="btn-sm" onclick="toggleDataMenu(event)">⚙️ डेटा ▾</button>
       <div class="dropdown-menu" id="dataMenu">
+        <button onclick="shareBackupJSON()" style="color:#00529b; font-weight:700;">📤 शेअर बॅकअप (WhatsApp / Drive)</button>
+        <button onclick="backupJSON()">💾 बॅकअप फाईल डाउनलोड करा</button>
+        <button onclick="document.getElementById('restoreFile').click()">📂 बॅकअप रिस्टोअर करा</button>
         <button onclick="exportCSV()">📊 एक्सेल (सीएसव्ही) डाउनलोड</button>
         <button onclick="window.print()">🖨️ प्रिंट / पीडीएफ काढा</button>
-        <button onclick="backupJSON()">💾 बॅकअप फाईल सेव्ह करा</button>
-        <button onclick="document.getElementById('restoreFile').click()">📂 बॅकअप रिस्टोअर करा</button>
         <button onclick="configurePin()" id="btnPinMenu">🔒 पिन लॉक सेट करा</button>
       </div>
       <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)" />
@@ -610,7 +612,7 @@
   <!-- ७-दिवस बॅकअप रिमाइंडर -->
   <div id="backupNudge">
     <span>💾 ७ दिवसांहून अधिक वेळ झाला! डेटा सुरक्षित ठेवण्यासाठी बॅकअप घ्या.</span>
-    <button class="btn-icon" onclick="backupJSON()">आता बॅकअप घ्या</button>
+    <button class="btn-icon" onclick="shareBackupJSON()">📤 शेअर बॅकअप</button>
   </div>
 
   <section class="top-dashboard">
@@ -835,7 +837,7 @@
     </div>
   </main>
 
-  <!-- 🎮 गेम झोन मोडल (सर्व गेम फीचर्स एकाच मेनूमध्ये) -->
+  <!-- 🎮 गेम झोन मोडल -->
   <div class="modal-backdrop" id="gameModal">
     <div class="modal-box game-modal">
       <div class="game-header">
@@ -847,7 +849,7 @@
       </div>
 
       <div class="game-body">
-        <!-- १. हिरो स्टॅट्स (लेव्हल, स्ट्रीक, कॉइन्स) -->
+        <!-- १. हिरो स्टॅट्स -->
         <div class="game-card">
           <div class="hero-stats">
             <div class="hero-box">
@@ -872,7 +874,7 @@
           </div>
         </div>
 
-        <!-- २. लोन बॉस बॅटल (HP Bar) -->
+        <!-- २. लोन बॉस बॅटल -->
         <div class="boss-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:13.5px;">⚔️ लोन बॉस बॅटल</strong>
@@ -882,13 +884,13 @@
           <span style="font-size:11.5px; color:#fecaca;" id="gBossDesc">बॉसला हरवण्यासाठी ईएमआय किंवा एक्स्ट्रा पेमेंट करा!</span>
         </div>
 
-        <!-- ३. डेली आणि मंथली मिशन्स (Quests) -->
+        <!-- ३. मिशन्स -->
         <div class="game-card">
           <strong style="font-size:13px; color:#0f172a;">🎯 तुमची मिशन्स (ऑटो-ट्रॅक)</strong>
           <div id="gQuestList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
-        <!-- ४. रिवॉर्ड शॉप (स्वतःसाठी बक्षीस) -->
+        <!-- ४. रिवॉर्ड शॉप -->
         <div class="game-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:13px; color:#0f172a;">🛍️ स्वतःसाठी बक्षीस (रिवॉर्ड शॉप)</strong>
@@ -897,7 +899,7 @@
           <div id="gShopList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
-        <!-- ५. बॅजेस / ट्रॉफीज -->
+        <!-- ५. बॅजेस -->
         <div class="game-card">
           <strong style="font-size:13px; color:#0f172a;">🏅 जिंकलेले बॅजेस</strong>
           <div class="badges-grid" id="gBadgesGrid"></div>
@@ -995,7 +997,6 @@
       return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
     }
 
-    /* साऊंड आणि कॉन्फेटी */
     function playVictorySound() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1264,7 +1265,6 @@
       let streak = 0;
       let checkDate = new Date(getLocalTodayIST() + "T00:00:00");
 
-      // जर आज नोंद नसेल तर कालपासून तपासा
       if (uniqueDates[0] !== getLocalTodayIST()) {
         checkDate.setDate(checkDate.getDate() - 1);
       }
@@ -1316,7 +1316,6 @@
       const lastBackup = Number(localStorage.getItem(STORAGE_LAST_BACKUP) || 0);
       const recentBackup = lastBackup && ((Date.now() - lastBackup) / (1000 * 60 * 60 * 24) < 7);
 
-      // XP गणना
       let totalXP = (totalEntries * 10)
         + (totalEmisPaidCount * 150)
         + Math.floor(totalExtraAmt / 100)
@@ -1336,11 +1335,9 @@
       ];
       const rankTitle = ranks[Math.min(ranks.length - 1, Math.floor((level - 1) / 2))];
 
-      // कॉइन्स गणना (१० XP = १ कॉइन)
       const earnedCoins = Math.floor(totalXP / 5);
       const availableCoins = Math.max(0, earnedCoins - Number(gameState.spentCoins || 0));
 
-      // हेडर बटण व हिरो कार्ड अपडेट
       document.getElementById("btnGameHeader").textContent = `🎮 L${level} • 🔥${streak}`;
       document.getElementById("gameRankSubtitle").textContent = `लेव्हल ${level} • ${rankTitle}`;
       document.getElementById("gLevelVal").textContent = `L${level}`;
@@ -1350,7 +1347,6 @@
       document.getElementById("gNextRankText").textContent = `पुढील: L${level + 1}`;
       document.getElementById("gXpFill").style.width = xpPct + "%";
 
-      // लोन बॉस HP बार
       const totalOriginalLoan = emiPlans.reduce((s, p) => s + (p.total * p.monthly), 0);
       const totalRemLoan = emiPlans.reduce((s, p) => s + getRemainingPrincipal(p), 0);
       if (totalOriginalLoan <= 0) {
@@ -1365,7 +1361,6 @@
         document.getElementById("gBossDesc").textContent = `आतापर्यंत ${formatINR(dmgDone)} डॅमेज दिले! बाकी HP: ${formatINR(totalRemLoan)}`;
       }
 
-      // मिशन्स (Quests)
       const quests = [
         { title: "आजची किमान १ नोंद करा", xp: "+२० XP", done: hasTodayEntry },
         { title: "आजच्या सेफ लिमिटमध्ये राहा", xp: "+३० XP", done: underSafeToday },
@@ -1381,7 +1376,6 @@
         </div>
       `).join("");
 
-      // रिवॉर्ड शॉप
       document.getElementById("gShopList").innerHTML = rewardShopItems.map(item => {
         const canBuy = availableCoins >= item.cost;
         return `
@@ -1394,7 +1388,6 @@
         `;
       }).join("");
 
-      // बॅजेस / ट्रॉफीज
       const badges = [
         { icon: "🌱", name: "पहिली नोंद", unlocked: totalEntries >= 1 },
         { icon: "🔥", name: "७ दिवस स्ट्रीक", unlocked: streak >= 7 },
@@ -1951,6 +1944,32 @@
       a.href = URL.createObjectURL(blob);
       a.download = `maza_hishob_${getLocalTodayIST()}.csv`;
       a.click();
+    }
+
+    /* 1-Tap Direct Share Backup (WhatsApp / Google Drive) */
+    async function shareBackupJSON() {
+      const fileName = `maza_hishob_backup_${getLocalTodayIST()}.json`;
+      const dataStr = JSON.stringify({ transactions, emiPlans, udharList, monthlyBudget, gameState }, null, 2);
+      const file = new File([dataStr], fileName, { type: "application/json" });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "माझा हिशोब बॅकअप",
+            text: `माझा हिशोब डेटा बॅकअप (${getLocalTodayIST()})`
+          });
+          localStorage.setItem(STORAGE_LAST_BACKUP, String(Date.now()));
+          checkBackupNudge();
+          renderGameZone();
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            backupJSON();
+          }
+        }
+      } else {
+        backupJSON();
+      }
     }
 
     function backupJSON() {
