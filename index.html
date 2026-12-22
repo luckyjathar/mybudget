@@ -1,2240 +1,1581 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#00529b" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>माझा हिशोब | रोजचा जमा-खर्च</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Firm Tax Invoice & Billing App</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root {
-      --primary: #00529b;
-      --primary-dark: #003a70;
-      --bg: #f1f5f9;
+      --primary: #8b1e3f;
+      --primary-dark: #68142e;
+      --accent: #1d3557;
+      --bg: #f4f6f9;
       --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --green: #15803d;
-      --green-bg: #dcfce7;
-      --red: #b91c1c;
-      --red-bg: #fee2e2;
-      --blue: #1d4ed8;
-      --blue-bg: #dbeafe;
-      --amber: #b45309;
-      --amber-bg: #fef3c7;
-      --border: #cbd5e1;
+      --border: #d8dee9;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --success: #15803d;
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: "Noto Sans Devanagari", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
 
     body {
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      padding-bottom: 20px;
+      padding-bottom: 40px;
     }
 
-    #confettiCanvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 9999;
-    }
-
-    /* लायसन्स ॲक्टिव्हेशन स्क्रीन (Device Lock) */
-    #licenseOverlay {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(145deg, #003a70, #00529b);
+    .topbar {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
       color: #fff;
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    #licenseOverlay.active { display: flex; }
-
-    .lic-box {
-      background: #fff;
-      color: var(--text);
-      border-radius: 14px;
-      padding: 20px;
-      width: 100%;
-      max-width: 370px;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.35);
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      text-align: center;
-    }
-
-    .device-id-pill {
-      background: #eff6ff;
-      border: 1.5px dashed #2563eb;
-      color: #1e3a8a;
-      padding: 10px;
-      border-radius: 8px;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: 1.5px;
-      user-select: all;
-    }
-
-    .lic-box input {
-      text-align: center;
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      padding: 10px;
-    }
-
-    /* पिन लॉक स्क्रीन */
-    #pinOverlay {
-      position: fixed;
-      inset: 0;
-      background: var(--primary);
-      color: #fff;
-      z-index: 1500;
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      padding: 20px;
-    }
-
-    #pinOverlay.active { display: flex; }
-
-    .pin-box {
-      background: #fff;
-      color: var(--text);
-      padding: 22px;
-      border-radius: 12px;
-      width: 100%;
-      max-width: 310px;
-      text-align: center;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
-    }
-
-    .pin-box input {
-      text-align: center;
-      font-size: 22px;
-      letter-spacing: 8px;
-      margin: 12px 0;
-      padding: 10px;
-    }
-
-    /* टॉप हेडर */
-    header {
-      background: var(--primary);
-      color: #fff;
-      padding: 10px 14px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
       position: sticky;
       top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      gap: 8px;
     }
 
-    .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
-    .brand span { font-size: 11px; color: #bae6fd; display: block; margin-top: 2px; }
+    .topbar h1 { font-size: 1.1rem; letter-spacing: 0.4px; }
+    .topbar p { font-size: 0.7rem; opacity: 0.9; }
 
-    .header-actions { display: flex; gap: 6px; align-items: center; position: relative; }
+    .topbar-btns {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
 
-    .btn-sm {
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      padding: 6px 9px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      font-weight: 700;
+    .nav-tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 58px;
+      z-index: 99;
+    }
+
+    .nav-tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--muted);
+      border: none;
+      background: none;
       cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #fdf2f5;
+    }
+
+    .container { max-width: 900px; margin: 16px auto; padding: 0 12px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    label { font-size: 0.78rem; font-weight: 600; color: #374151; }
+
+    input, select {
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      outline: none;
+      background: #fff;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(139, 30, 63, 0.12);
+    }
+
+    .imei-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .item-box {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .btn {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.15s;
       white-space: nowrap;
     }
 
-    .btn-game {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      border-color: #fde68a;
-      color: #fff;
-    }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-secondary { background: var(--accent); color: #fff; }
+    .btn-scan { background: #2563eb; color: #fff; padding: 9px 11px; font-size: 0.8rem; }
+    .btn-outline { background: #fff; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+    .btn-share { background: #4f46e5; color: #fff; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; padding: 5px 10px; font-size: 0.78rem; border: 1px solid #fecaca; }
 
-    .dropdown-menu {
-      position: absolute;
-      right: 0;
-      top: 38px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
-      display: none;
-      flex-direction: column;
-      min-width: 225px;
-      overflow: hidden;
-      z-index: 30;
-    }
-
-    .dropdown-menu.open { display: flex; }
-
-    .dropdown-menu button {
-      background: #fff;
-      color: var(--text);
-      border: none;
-      border-bottom: 1px solid #f1f5f9;
-      padding: 10px 12px;
-      text-align: left;
-      font-size: 12.5px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .dropdown-menu button:hover { background: #f8fafc; color: var(--primary); }
-
-    /* बॅकअप रिमाइंडर पट्टी */
-    #backupNudge {
-      display: none;
-      background: var(--amber-bg);
-      color: var(--amber);
-      padding: 7px 14px;
-      font-size: 12px;
-      font-weight: 700;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      border-bottom: 1px solid #fde68a;
-    }
-
-    /* टॉप डॅशबोर्ड */
-    .top-dashboard {
-      padding: 10px 12px 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .summary-bar {
+    .action-bar {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
       gap: 8px;
+      margin-top: 14px;
     }
 
-    .stat-card {
-      background: var(--card);
-      border-radius: 9px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-    }
-
-    .stat-card.highlight-bal {
-      border: 1.5px solid var(--green);
-      background: #f0fdf4;
-    }
-
-    .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); }
-    .stat-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
-    .stat-sub { font-size: 10.5px; font-weight: 600; color: #475569; margin-top: 2px; }
-
-    .val-green { color: var(--green); }
-    .val-red { color: var(--red); }
-    .val-blue { color: var(--blue); }
-    .val-dark { color: var(--text); }
-
-    /* बजेट + आजचा सेफ खर्च पट्टी */
-    .budget-strip {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 8px 10px;
+    .backup-bar {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .budget-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
       flex-wrap: wrap;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .safe-pill {
-      background: #eff6ff;
-      color: var(--primary);
-      padding: 2px 8px;
-      border-radius: 99px;
-      font-size: 11.5px;
-      font-weight: 700;
-    }
-
-    .budget-progress-wrap {
-      width: 100%;
-      height: 8px;
-      background: #e2e8f0;
-      border-radius: 99px;
-      overflow: hidden;
-    }
-
-    .budget-progress-fill {
-      height: 100%;
-      width: 0%;
-      background: var(--green);
-      transition: width 0.25s ease, background 0.25s ease;
-    }
-
-    /* मुख्य ४ टॅब्स */
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 4px 12px 8px;
-    }
-
-    .tab-btn {
-      padding: 8px 4px;
-      border: 1px solid var(--border);
-      background: #e2e8f0;
-      color: #334155;
-      font-size: 11.5px;
-      font-weight: 700;
-      border-radius: 8px;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    main {
-      flex: 1;
-      padding: 0 12px;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .tab-pane { display: none; flex-direction: column; gap: 10px; }
-    .tab-pane.active { display: flex; }
-
-    /* फॉर्म */
-    .form-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
+      gap: 8px;
+      margin-bottom: 14px;
       padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 120px 130px 110px 145px 1fr 95px 90px;
-      gap: 7px;
-      align-items: center;
-    }
-
-    .emi-form-grid {
-      display: grid;
-      grid-template-columns: 1.4fr 105px 85px 90px 115px 95px;
-      gap: 7px;
-      align-items: center;
-    }
-
-    .udhar-form-grid {
-      display: grid;
-      grid-template-columns: 1.2fr 135px 110px 1fr 95px;
-      gap: 7px;
-      align-items: center;
-    }
-
-    input, select {
-      width: 100%;
-      padding: 7px 8px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 12.5px;
-      color: var(--text);
-      background: #fff;
-    }
-
-    input:focus, select:focus { outline: none; border-color: var(--primary); }
-
-    .btn-add {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-add:hover { background: var(--primary-dark); }
-
-    /* टेबल बॉक्स */
-    .table-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      overflow: hidden;
-    }
-
-    .table-toolbar {
-      padding: 8px 10px;
       background: #f8fafc;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
     }
 
-    .filter-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .table-toolbar input { max-width: 155px; padding: 5px 8px; font-size: 12px; }
-    .table-scroll { overflow-x: auto; }
+    .backup-bar .btn { flex: 1; min-width: 140px; font-size: 0.8rem; padding: 8px 10px; }
 
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    thead { background: #e2e8f0; }
-    th, td { padding: 8px 9px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-    th { font-size: 11px; font-weight: 700; color: #334155; white-space: nowrap; }
-
-    .day-group-row td {
-      background: #eff6ff;
-      border-top: 1.5px solid #bfdbfe;
-      border-bottom: 1px solid #bfdbfe;
-      padding: 6px 10px;
-      font-size: 11.5px;
-      font-weight: 700;
-      color: #1e3a8a;
-    }
-
-    .day-summary-pills { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .pill-group { display: flex; gap: 10px; font-size: 11px; }
-
-    .badge { padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
-    .badge-jama { background: var(--green-bg); color: var(--green); }
-    .badge-kharch { background: var(--red-bg); color: var(--red); }
-    .badge-emi { background: var(--blue-bg); color: var(--blue); }
-    .badge-mode { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; font-size: 10px; padding: 1px 5px; }
-
-    .amt-jama { color: var(--green); font-weight: 700; white-space: nowrap; }
-    .amt-kharch { color: var(--red); font-weight: 700; white-space: nowrap; }
-    .amt-emi { color: var(--blue); font-weight: 700; white-space: nowrap; }
-
-    .btn-pay { background: var(--green); color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-extra { background: var(--blue); color: #fff; border: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
-    .btn-icon { background: #f1f5f9; border: 1px solid var(--border); padding: 4px 7px; border-radius: 5px; font-size: 11px; cursor: pointer; color: #334155; font-weight: 600; white-space: nowrap; }
-    .btn-del { color: var(--red); border-color: #fecaca; background: #fef2f2; }
-
-    /* लोन सिम्युलेटर */
-    .sim-card {
-      background: #f0fdf4;
-      border: 1.5px solid #86efac;
-      border-radius: 9px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .sim-card h4 { font-size: 13px; color: #166534; }
-    .sim-result { font-size: 12.5px; font-weight: 700; color: #0f172a; }
-
-    /* कॅटेगरी चार्ट */
-    .cat-list { padding: 10px; display: flex; flex-direction: column; gap: 9px; }
-    .cat-item { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
-    .cat-top { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 5px; }
-    .cat-bar-bg { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-    .cat-bar-fill { height: 100%; background: var(--primary); }
-
-    /* मोडल (Edit, Extra, Game Zone, Admin) */
-    .modal-backdrop {
+    /* FIRM SELECTOR STARTUP MODAL */
+    .firm-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      display: none;
+      background: rgba(15, 23, 42, 0.9);
+      z-index: 10000;
+      display: flex;
       align-items: center;
       justify-content: center;
-      z-index: 60;
-      padding: 12px;
+      padding: 16px;
+      overflow-y: auto;
     }
 
-    .modal-backdrop.open { display: flex; }
-
-    .modal-box {
+    .firm-modal {
       background: #fff;
-      border-radius: 12px;
       width: 100%;
-      max-width: 400px;
-      padding: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      max-width: 480px;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
       max-height: 90vh;
       overflow-y: auto;
     }
 
-    /* Admin Modal Dark Theme */
-    .modal-box.admin-modal {
-      background: #0f172a;
-      color: #fff;
-      border: 1.5px solid #38bdf8;
+    .firm-modal h2 {
+      color: var(--primary);
+      font-size: 1.2rem;
+      margin-bottom: 4px;
     }
 
-    .admin-key-out {
-      background: #1e293b;
-      border: 1.5px dashed #4ade80;
-      color: #4ade80;
+    .firm-modal p.desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .firm-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 10px;
       padding: 12px;
-      border-radius: 8px;
-      text-align: center;
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      display: none;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
     }
 
-    .modal-box.game-modal {
-      max-width: 560px;
-      background: #f8fafc;
-      padding: 0;
+    .firm-card:hover, .firm-card.selected {
+      border-color: var(--primary);
+      background: #fdf2f5;
+    }
+
+    .firm-card h4 {
+      font-size: 0.98rem;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .firm-card small {
+      display: block;
+      font-size: 0.74rem;
+      color: #4b5563;
+      line-height: 1.35;
+    }
+
+    .add-firm-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* Camera & OCR Scanner Modal */
+    .scanner-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #fff;
+      text-align: center;
+    }
+
+    .scanner-box {
+      position: relative;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 12px;
       overflow: hidden;
+      border: 2px solid #38bdf8;
+      margin: 10px 0;
+      background: #000;
     }
 
-    .game-header {
-      background: linear-gradient(135deg, #1e1b4b, #4338ca);
-      color: #fff;
-      padding: 14px 16px;
+    .scanner-box video {
+      width: 100%;
+      display: block;
+      max-height: 260px;
+      object-fit: cover;
+      transform-origin: center center;
+    }
+
+    .scan-guide {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 30%;
+      bottom: 30%;
+      border: 2px dashed #22c55e;
+      border-radius: 6px;
+      box-shadow: 0 0 0 9999px rgba(0,0,0,0.4);
+      pointer-events: none;
+    }
+
+    .zoom-row {
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 340px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
     }
 
-    .game-body {
-      padding: 14px;
-      overflow-y: auto;
+    .scan-controls {
       display: flex;
-      flex-direction: column;
-      gap: 12px;
-      max-height: 78vh;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
     }
 
-    .game-card {
+    .imei-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    /* Preview Scroll Wrapper */
+    .preview-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    /* Invoice Paper Styling */
+    .invoice-paper {
       background: #fff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px;
+      border: 2px solid #222;
+      padding: 18px;
+      color: #111;
+      font-size: 0.85rem;
+      min-width: 680px;
+    }
+
+    .inv-top-row {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      gap: 12px;
     }
 
-    .hero-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      text-align: center;
-    }
-
-    .hero-box {
-      background: #f1f5f9;
-      padding: 8px 6px;
-      border-radius: 8px;
-    }
-
-    .hero-box strong { font-size: 16px; display: block; color: var(--primary); }
-    .hero-box span { font-size: 10.5px; color: var(--muted); font-weight: 700; }
-
-    .xp-bar-bg { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-    .xp-bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); transition: width 0.3s; }
-
-    .boss-card {
-      background: linear-gradient(135deg, #450a0a, #7f1d1d);
+    .shop-brand h2 { color: var(--primary); font-size: 1.55rem; letter-spacing: 1px; margin-bottom: 2px; }
+    .shop-brand .sub { font-size: 0.76rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+    .shop-addr {
+      background: var(--primary);
       color: #fff;
-      border-radius: 10px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      margin-top: 5px;
+      border-radius: 3px;
+      display: inline-block;
     }
 
-    .boss-hp-bg { height: 12px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; }
-    .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.3s; }
+    .inv-meta { text-align: right; white-space: nowrap; }
+    .tax-badge {
+      background: #222;
+      color: #fff;
+      padding: 3px 10px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      border-radius: 4px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .inv-meta p { font-size: 0.82rem; margin: 2px 0; }
 
-    .quest-item, .shop-item {
+    .cust-box {
+      border: 1px solid #444;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #fafafa;
+    }
+
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 10px;
+      table-layout: auto;
+    }
+    .inv-table th, .inv-table td {
+      border: 1px solid #444;
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .inv-table th {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.8rem;
+    }
+    .inv-table th.fit, .inv-table td.fit {
+      width: 1%;
+      white-space: nowrap;
+    }
+    .inv-table td.num, .inv-table th.num {
+      text-align: right;
+    }
+    .inv-table td.particulars-col {
+      width: auto;
+      word-break: break-word;
+    }
+
+    .inv-bottom {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 12px;
+      border: 1px solid #444;
+      padding: 10px;
+    }
+
+    .terms { font-size: 0.71rem; line-height: 1.4; }
+    .terms strong { display: block; margin-bottom: 3px; font-size: 0.75rem; }
+
+    .totals-table { width: 100%; border-collapse: collapse; }
+    .totals-table td { border: 1px solid #444; padding: 5px 8px; font-size: 0.82rem; white-space: nowrap; }
+    .totals-table tr.grand td { font-weight: 800; font-size: 0.96rem; background: #fdf2f5; color: var(--primary); }
+
+    .sign-area {
+      margin-top: 26px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 0.78rem;
+    }
+
+    .history-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 10px;
-      border: 1px solid #e2e8f0;
+      padding: 12px;
+      border: 1px solid var(--border);
       border-radius: 8px;
-      background: #f8fafc;
-      gap: 8px;
+      margin-bottom: 10px;
+      background: #fff;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
-    .quest-item.done { background: #f0fdf4; border-color: #86efac; }
-
-    .badges-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+    .history-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+      justify-content: flex-end;
     }
 
-    .trophy-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px 6px;
-      text-align: center;
-      font-size: 11px;
-      font-weight: 700;
-      background: #f1f5f9;
-      color: #94a3b8;
-      filter: grayscale(1);
-    }
-
-    .trophy-card.unlocked {
-      background: #fefce8;
-      border-color: #facc15;
-      color: #854d0e;
-      filter: none;
-    }
-
-    .trophy-card .icon { font-size: 20px; display: block; margin-bottom: 3px; }
-
-    .modal-box h3 { font-size: 15px; color: var(--primary); }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .hidden { display: none !important; }
 
     @media print {
-      header .header-actions, .form-card, .tabs, .btn-icon, .btn-pay, .btn-extra, .filter-group, #backupNudge, .sim-card {
-        display: none !important;
-      }
-      .table-box { border: none; }
-    }
-
-    @media (max-width: 820px) {
-      .summary-bar { grid-template-columns: repeat(2, 1fr); }
-      .form-grid, .emi-form-grid, .udhar-form-grid { grid-template-columns: 1fr 1fr; }
-      .form-grid button, .emi-form-grid button, .udhar-form-grid button { grid-column: span 2; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff; padding: 0; margin: 0; }
+      .no-print { display: none !important; }
+      .container { max-width: 100%; width: 100%; margin: 0; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 0; margin: 0; }
+      .preview-scroll { overflow: visible; }
+      .invoice-paper { border: 2px solid #000; padding: 16px; font-size: 12px; width: 100%; min-width: 100%; }
     }
   </style>
 </head>
 <body>
 
-  <canvas id="confettiCanvas"></canvas>
+  <!-- FIRM SELECTION MODAL (OPENS ON STARTUP) -->
+  <div id="firmModalOverlay" class="firm-overlay no-print">
+    <div class="firm-modal">
+      <h2>🏪 Firm / Shop Nivad (Select Firm)</h2>
+      <p class="desc">Bill banavnyasathi khalilpaiki firm select kara kinva navin firm add kara:</p>
 
-  <!-- 🔐 लायसन्स ॲक्टिव्हेशन स्क्रीन (1 Phone = 1 Key) -->
-  <div id="licenseOverlay">
-    <div class="lic-box">
-      <div style="font-size:32px;">🔐</div>
-      <h2 style="color:#00529b; font-size:18px;">माझा हिशोब — प्रो आवृत्ती</h2>
-      <p style="font-size:12px; color:#475569; line-height:1.4;">
-        हे ॲप या मोबाईलसाठी लॉक केलेले आहे. ॲक्टिव्हेशन की (Unlock Key) मिळवण्यासाठी खालील <strong>Device ID</strong> व्हॉट्सॲपवर पाठवा.
-      </p>
+      <div id="firmListContainer"></div>
 
-      <div>
-        <span style="font-size:10.5px; font-weight:700; color:#64748b;">तुमचा युनिक Device ID:</span>
-        <div class="device-id-pill" id="displayDeviceId">MH-000000</div>
-      </div>
+      <div class="add-firm-box">
+        <button type="button" class="btn btn-outline" style="width:100%;" onclick="toggleNewFirmForm()">+ Add New Firm / Shop</button>
 
-      <div style="display:flex; gap:6px;">
-        <button class="btn-icon" style="flex:1; padding:8px;" onclick="copyDeviceId()">📋 ID कॉपी करा</button>
-        <button class="btn-pay" style="flex:1; padding:8px; font-size:12px;" onclick="sendIdWhatsApp()">📲 WhatsApp वर ID पाठवा</button>
-      </div>
-
-      <hr style="border:none; border-top:1px solid #e2e8f0;" />
-
-      <input type="text" id="unlockKeyInput" placeholder="PRO-XXXXXX टाका" />
-      <p id="licError" style="color:#b91c1c; font-size:12px; font-weight:700; display:none;">चुकीची Unlock Key! कृपया बरोबर की टाका.</p>
-      <button class="btn-add" style="padding:10px; font-size:14px;" onclick="verifyUnlockKey()">🔓 ॲप अनलॉक करा</button>
-    </div>
-  </div>
-
-  <!-- ऑप्शनल ४-अंकी पिन लॉक स्क्रीन -->
-  <div id="pinOverlay">
-    <div class="pin-box">
-      <h3 style="color:#00529b;">🔒 पिन टाकून उघडा</h3>
-      <p style="font-size:12px; color:#64748b; margin-top:4px;">तुमचा ४-अंकी प्रायव्हसी पिन टाका</p>
-      <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••" oninput="checkPin()" />
-      <p id="pinError" style="color:#b91c1c; font-size:12px; display:none;">चुकीचा पिन! पुन्हा प्रयत्न करा.</p>
-    </div>
-  </div>
-
-  <header>
-    <div class="brand">
-      <h1>माझा हिशोब</h1>
-      <span id="headerSubBrand">रोजचा जमा-खर्च • प्रो</span>
-    </div>
-    <div class="header-actions">
-      <button class="btn-sm btn-game" onclick="openGameZone()" id="btnGameHeader">🎮 गेम (L1)</button>
-      <button class="btn-sm" onclick="copyWhatsAppReport()">📲 रिपोर्ट</button>
-      <button class="btn-sm" onclick="toggleDataMenu(event)">⚙️ डेटा ▾</button>
-      <div class="dropdown-menu" id="dataMenu">
-        <!-- हा Admin ऑप्शन फक्त तुमच्या (Admin) डिव्हाइसवरच दिसेल -->
-        <button id="btnAdminMenu" onclick="openAdminKeyGen()" style="display:none; background:#fefce8; color:#854d0e; font-weight:800;">👑 Admin: Key Generator</button>
-        <button onclick="shareBackupJSON()" style="color:#00529b; font-weight:700;">📤 शेअर बॅकअप (WhatsApp / Drive)</button>
-        <button onclick="backupJSON()">💾 बॅकअप फाईल डाउनलोड करा</button>
-        <button onclick="document.getElementById('restoreFile').click()">📂 बॅकअप रिस्टोअर करा</button>
-        <button onclick="exportCSV()">📊 एक्सेल (सीएसव्ही) डाउनलोड</button>
-        <button onclick="window.print()">🖨️ प्रिंट / पीडीएफ काढा</button>
-        <button onclick="configurePin()" id="btnPinMenu">🔒 पिन लॉक सेट करा</button>
-        <button onclick="showLicenseInfo()">🔑 लायसन्स / Device ID पहा</button>
-      </div>
-      <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)" />
-    </div>
-  </header>
-
-  <!-- ७-दिवस बॅकअप रिमाइंडर -->
-  <div id="backupNudge">
-    <span>💾 ७ दिवसांहून अधिक वेळ झाला! डेटा सुरक्षित ठेवण्यासाठी बॅकअप घ्या.</span>
-    <button class="btn-icon" onclick="shareBackupJSON()">📤 शेअर बॅकअप</button>
-  </div>
-
-  <section class="top-dashboard">
-    <div class="summary-bar">
-      <div class="stat-card highlight-bal" id="cardNetJama">
-        <span class="stat-label">शिल्लक जमा (खर्च वजा जाता)</span>
-        <div class="stat-val val-green" id="sumNetJama">₹०</div>
-        <div class="stat-sub" id="subWalletSplit">कॅश: ₹० | यूपीआय: ₹०</div>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">एकूण खर्च (जमा मधून वजा)</span>
-        <div class="stat-val val-red" id="sumKharch">₹०</div>
-        <div class="stat-sub" id="subGrossJama">मूळ एकूण जमा: ₹०</div>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">लोन हप्ता भरला (ईएमआय)</span>
-        <div class="stat-val val-blue" id="sumEmiPaid">₹०</div>
-        <div class="stat-sub" id="subMonthNet">चालू महिना शिल्लक: ₹०</div>
-      </div>
-      <div class="stat-card">
-        <span class="stat-label">एकूण बाकी लोन</span>
-        <div class="stat-val val-dark" id="sumBakiLoan">₹०</div>
-        <div class="stat-sub">अपकमिंग ईएमआय शिल्लक</div>
-      </div>
-    </div>
-
-    <div class="budget-strip">
-      <div class="budget-top">
-        <span>🎯 महिना बजेट: <span id="budgetStatusText">₹० / ₹१५,०००</span></span>
-        <div style="display:flex; gap:6px; align-items:center;">
-          <span class="safe-pill" id="safeToSpendText">आजचा सेफ खर्च: ₹०/दिवस</span>
-          <button class="btn-icon" onclick="setMonthlyBudget()">✎</button>
+        <div id="newFirmForm" class="hidden" style="margin-top:12px;">
+          <div class="grid">
+            <div class="form-group">
+              <label>Firm / Shop Name *</label>
+              <input type="text" id="nfName" />
+            </div>
+            <div class="form-group">
+              <label>Tagline / Subtitle</label>
+              <input type="text" id="nfSub" value="MOBILE SALES, SERVICE & ACCESSORIES" />
+            </div>
+            <div class="form-group">
+              <label>Shop Address *</label>
+              <input type="text" id="nfAddr" />
+            </div>
+            <div class="form-group">
+              <label>Contact Label &amp; Phone *</label>
+              <input type="text" id="nfPhone" />
+            </div>
+            <div class="form-group">
+              <label>GST TIN No.</label>
+              <input type="text" id="nfGst" />
+            </div>
+            <div class="form-group">
+              <label>Jurisdiction City</label>
+              <input type="text" id="nfCity" value="Ratnagiri" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="saveNewFirm()">Save &amp; Select Firm</button>
         </div>
       </div>
-      <div class="budget-progress-wrap">
-        <div class="budget-progress-fill" id="budgetBarFill"></div>
-      </div>
     </div>
-  </section>
+  </div>
 
-  <nav class="tabs">
-    <button class="tab-btn active" id="btnTabDaily" onclick="switchTab('daily')">१. रोजचा हिशोब</button>
-    <button class="tab-btn" id="btnTabEmi" onclick="switchTab('emi')">२. ईएमआय / लोन</button>
-    <button class="tab-btn" id="btnTabUdhar" onclick="switchTab('udhar')">३. देणे-घेणे</button>
-    <button class="tab-btn" id="btnTabSummary" onclick="switchTab('summary')">४. समरी & चार्ट</button>
-  </nav>
+  <!-- DUAL BARCODE + OCR 15-DIGIT IMEI SCANNER MODAL -->
+  <div id="scannerModal" class="scanner-overlay hidden no-print">
+    <h3 style="font-size:1.05rem;">📷 Scan Box IMEI Number</h3>
+    <p id="scannerHint" style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">Box varil IMEI numbers hirvya box madhe gheun "📸 Read IMEI" daba</p>
+    <div class="scanner-box">
+      <video id="scannerVideo" playsinline autoplay muted></video>
+      <div class="scan-guide"></div>
+    </div>
+    <div class="zoom-row">
+      <span>Zoom:</span>
+      <input type="range" id="zoomSlider" min="1" max="3" step="0.2" value="1.4" oninput="applyZoom(this.value)" />
+      <span id="zoomVal">1.4x</span>
+    </div>
+    <div class="scan-controls">
+      <button type="button" class="btn btn-whatsapp" id="btnReadImei" onclick="captureAndReadImei()">📸 Read IMEI</button>
+      <button type="button" class="btn btn-scan" onclick="toggleTorch()">🔦 Flash</button>
+      <button type="button" class="btn btn-outline" onclick="document.getElementById('nativeCamInput').click()">📱 Phone Camera</button>
+      <button type="button" class="btn btn-danger" style="padding:10px 14px; font-size:0.85rem;" onclick="stopScanner()">✖ Close</button>
+    </div>
+    <div id="imeiChoices" class="imei-choices"></div>
+    <input type="file" id="nativeCamInput" accept="image/*" capture="environment" class="hidden" onchange="scanFromNativePhoto(event)" />
+  </div>
 
-  <main>
-    <!-- टॅब १ -->
-    <div class="tab-pane active" id="paneDaily">
-      <div class="form-card">
-        <div class="form-grid">
-          <input type="date" id="txDate" />
-          <select id="txType" onchange="updateCategories()">
-            <option value="खर्च">खर्च (- वजा)</option>
-            <option value="जमा">जमा (+ वाढवा)</option>
-          </select>
-          <select id="txMode">
-            <option value="यूपीआय/बँक">📱 यूपीआय/बँक</option>
-            <option value="कॅश">💵 कॅश</option>
-          </select>
-          <select id="txCat"></select>
-          <input type="text" id="txNote" placeholder="तपशील (उदा. पेट्रोल, चहा)" />
-          <input type="number" id="txAmt" placeholder="रक्कम ₹" min="1" />
-          <button class="btn-add" onclick="addTransaction()">+ ॲड करा</button>
+  <div class="topbar no-print">
+    <div>
+      <h1 id="topFirmName">CELL CITY</h1>
+      <p id="topFirmSub">Mobile Sales, Service &amp; Accessories • Ratnagiri</p>
+    </div>
+    <div class="topbar-btns">
+      <button class="btn btn-outline" style="padding:6px 10px; font-size:0.76rem;" onclick="openFirmSelector()">🔄 Change Firm</button>
+      <button class="btn btn-outline" style="padding:6px 10px; font-size:0.76rem;" onclick="resetNewBill()">+ New Bill</button>
+    </div>
+  </div>
+
+  <div class="nav-tabs no-print">
+    <button class="nav-tab active" id="tabCreate" onclick="switchTab('create')">Create &amp; Preview Bill</button>
+    <button class="nav-tab" id="tabHistory" onclick="switchTab('history')">Saved Bills (<span id="billCount">0</span>)</button>
+  </div>
+
+  <div class="container">
+    <!-- CREATE & PREVIEW SECTION -->
+    <div id="sectionCreate">
+      <div class="card no-print">
+        <div class="card-title">
+          <span>1. Invoice &amp; Customer Details</span>
+          <span style="font-size:0.78rem; color:var(--muted);">GST: <span id="formGstLabel">27BABPM0657D2ZZ</span></span>
         </div>
-      </div>
-
-      <div class="table-box">
-        <div class="table-toolbar">
-          <strong style="font-size:12px; color:#334155;">📅 डे-वाईज दैनंदिन नोंदी</strong>
-          <div class="filter-group">
-            <select id="filterType" onchange="renderDayWise()" style="width:115px; padding:4px 6px; font-size:12px;">
-              <option value="ALL">सर्व (ऑल)</option>
-              <option value="जमा">फक्त जमा</option>
-              <option value="खर्च">फक्त खर्च</option>
-              <option value="EMI">फक्त ईएमआय</option>
+        <div class="grid">
+          <div class="form-group">
+            <label>Invoice No.</label>
+            <input type="text" id="invNo" value="25051" oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="invDate" oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Customer Name *</label>
+            <input type="text" id="custName" value="" oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Mobile Number *</label>
+            <input type="tel" id="custMobile" value="" oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Customer GST No.</label>
+            <input type="text" id="custGst" value="" oninput="updatePreview()" />
+          </div>
+          <div class="form-group">
+            <label>Payment Mode</label>
+            <select id="payMode" onchange="updatePreview()">
+              <option value="Cash">Cash</option>
+              <option value="UPI / GPay / PhonePe">UPI / GPay / PhonePe</option>
+              <option value="Card">Card</option>
+              <option value="Finance / EMI">Finance / EMI</option>
             </select>
-            <input type="text" id="searchDaily" placeholder="सर्च करा..." oninput="renderDayWise()" />
           </div>
         </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>तारीख</th>
-                <th>प्रकार / मोड</th>
-                <th>कॅटेगरी</th>
-                <th>तपशील</th>
-                <th>रक्कम</th>
-                <th>ॲक्शन</th>
-              </tr>
-            </thead>
-            <tbody id="dailyBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- टॅब २ -->
-    <div class="tab-pane" id="paneEmi">
-      <div class="form-card">
-        <div class="emi-form-grid">
-          <input type="text" id="emiTitle" placeholder="लोन नाव (उदा. पर्सनल लोन)" />
-          <input type="number" id="emiMonthly" placeholder="महिना ईएमआय ₹" min="1" />
-          <input type="number" id="emiTotal" placeholder="एकूण हप्ते" min="1" />
-          <input type="number" id="emiPaid" placeholder="भरलेले हप्ते" min="0" value="0" />
-          <input type="month" id="emiStart" title="सुरुवातीचा महिना" />
-          <button class="btn-add" onclick="addEmiPlan()">+ प्लॅन ॲड</button>
-        </div>
       </div>
 
-      <div class="table-box">
-        <div class="table-toolbar">
-          <strong style="font-size:12px; color:#334155;">पुढील ईएमआय आणि लोन</strong>
-          <span id="emiTotalRemainingBadge" class="badge badge-emi">एकूण बाकी लोन: ₹०</span>
+      <div class="card no-print">
+        <div class="card-title">
+          <span>2. Mobile / Item Particulars</span>
+          <button class="btn btn-outline" style="padding:4px 10px; font-size:0.78rem;" onclick="addItem()">+ Add Item</button>
         </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>लोन / खर्च</th>
-                <th>महिना ईएमआय</th>
-                <th>हप्ते</th>
-                <th>बाकी मुद्दल</th>
-                <th>शेवटचा महिना</th>
-                <th>ॲक्शन</th>
-              </tr>
-            </thead>
-            <tbody id="emiBody"></tbody>
-          </table>
-        </div>
-      </div>
+        <div id="itemsContainer"></div>
 
-      <div class="sim-card">
-        <h4>🚀 लोन लवकर संपवण्याचा सिम्युलेटर</h4>
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:12px; font-weight:700; white-space:nowrap;">एक्स्ट्रा पेमेंट/महिना:</span>
-          <input type="range" id="simSlider" min="0" max="25000" step="1000" value="0" oninput="updateSimulator()" />
-          <strong id="simExtraVal" style="color:#15803d; min-width:70px;">₹०</strong>
-        </div>
-        <div class="sim-result" id="simResultText">वर तुमचे लोन ॲड केल्यावर येथे कर्जमुक्तीचा अंदाज दिसेल.</div>
-      </div>
-    </div>
-
-    <!-- टॅब ३ -->
-    <div class="tab-pane" id="paneUdhar">
-      <div class="form-card">
-        <div class="udhar-form-grid">
-          <input type="text" id="udharPerson" placeholder="व्यक्तीचे नाव (उदा. मित्र / सहकारी)" />
-          <select id="udharType">
-            <option value="येणे">येणे बाकी (मी दिले)</option>
-            <option value="देणे">देणे बाकी (मी घेतले)</option>
-          </select>
-          <input type="number" id="udharAmt" placeholder="रक्कम ₹" min="1" />
-          <input type="text" id="udharNote" placeholder="कारण / टीप (पर्यायी)" />
-          <button class="btn-add" onclick="addUdhar()">+ नोंद करा</button>
-        </div>
-      </div>
-
-      <div class="table-box">
-        <div class="table-toolbar">
-          <strong style="font-size:12px; color:#334155;">🤝 उसनवार / देणे-घेणे खाते (बजेटपासून वेगळे)</strong>
-          <div style="display:flex; gap:6px;">
-            <span id="badgeYene" class="badge badge-jama">येणे: ₹०</span>
-            <span id="badgeDene" class="badge badge-kharch">देणे: ₹०</span>
+        <div class="grid" style="margin-top:10px;">
+          <div class="form-group">
+            <label>GST Calculation Mode (Auto CGST &amp; SGST)</label>
+            <select id="gstMode" onchange="updatePreview()">
+              <option value="inclusive">GST Included in Rate (Auto Split)</option>
+              <option value="exclusive">Add Extra GST on Rate</option>
+              <option value="none">No GST (0%)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>GST Rate (%)</label>
+            <select id="gstPercent" onchange="updatePreview()">
+              <option value="18" selected>18% (9% CGST + 9% SGST)</option>
+              <option value="12">12% (6% CGST + 6% SGST)</option>
+              <option value="5">5% (2.5% CGST + 2.5% SGST)</option>
+              <option value="28">28% (14% CGST + 14% SGST)</option>
+              <option value="0">0%</option>
+            </select>
           </div>
         </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>व्यक्ती</th>
-                <th>प्रकार</th>
-                <th>तपशील</th>
-                <th>रक्कम</th>
-                <th>ॲक्शन</th>
-              </tr>
-            </thead>
-            <tbody id="udharBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- टॅब ४ -->
-    <div class="tab-pane" id="paneSummary">
-      <div class="table-box">
-        <div class="table-toolbar">
-          <strong style="font-size:12px; color:#334155;">📆 मंथ-वाईज जमा-खर्च समरी</strong>
-        </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>महिना</th>
-                <th>जमा (+)</th>
-                <th>खर्च (-)</th>
-                <th>लोन ईएमआय</th>
-                <th>महिना शिल्लक</th>
-              </tr>
-            </thead>
-            <tbody id="monthBody"></tbody>
-          </table>
-        </div>
       </div>
 
-      <div class="table-box">
-        <div class="table-toolbar">
-          <strong style="font-size:12px; color:#334155;">📊 कॅटेगरी खर्च ॲनालिसिस</strong>
-          <select id="chartScope" onchange="renderCategoryChart()" style="width:135px; padding:4px 6px; font-size:12px;">
-            <option value="MONTH">चालू महिना</option>
-            <option value="ALL">सर्व महिने</option>
-          </select>
+      <!-- LIVE INVOICE PREVIEW -->
+      <div class="card">
+        <div class="card-title no-print">
+          <span>3. Live Tax Invoice Preview (<span id="previewFirmTag">CELL CITY</span>)</span>
+          <span style="color:var(--success); font-size:0.78rem;">Print &amp; Direct Image Ready</span>
         </div>
-        <div class="cat-list" id="catChartBody"></div>
-      </div>
-    </div>
-  </main>
 
-  <!-- 👑 ADMIN KEY GENERATOR MODAL (फक्त Admin डिव्हाइससाठी) -->
-  <div class="modal-backdrop" id="adminModal">
-    <div class="modal-box admin-modal">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="color:#38bdf8; font-size:16px;">👑 Admin: Unlock Key Generator</h3>
-        <button class="btn-sm" onclick="closeModal('adminModal')">✕</button>
-      </div>
-      <p style="font-size:12px; color:#94a3b8;">
-        ग्राहकाने पाठवलेला Device ID (उदा. MH-482915) खाली टाकून त्याची Unlock Key तयार करा:
-      </p>
-      <input type="text" id="adminCustDevId" placeholder="MH-XXXXXX टाका" style="background:#1e293b; color:#fff; border-color:#475569; text-align:center; font-weight:800; font-size:16px; text-transform:uppercase;" />
-      <button class="btn-add" style="padding:10px; font-size:13.5px;" onclick="generateCustomerKey()">⚡ Unlock Key तयार करा</button>
-      <div class="admin-key-out" id="adminKeyOutput">PRO-000000</div>
-      <button class="btn-pay" id="btnCopyAdminMsg" style="display:none; padding:10px; font-size:13px;" onclick="copyAdminWhatsAppMsg()">📲 WhatsApp मेसेज कॉपी करा</button>
-    </div>
-  </div>
-
-  <!-- 🎮 गेम झोन मोडल -->
-  <div class="modal-backdrop" id="gameModal">
-    <div class="modal-box game-modal">
-      <div class="game-header">
-        <div>
-          <h3 style="color:#fff; font-size:16px;">🎮 अर्थ-योद्धा गेम झोन</h3>
-          <span style="font-size:11px; color:#c7d2fe;" id="gameRankSubtitle">लेव्हल १ • नवशिका</span>
-        </div>
-        <button class="btn-sm" onclick="closeModal('gameModal')">✕ बंद करा</button>
-      </div>
-
-      <div class="game-body">
-        <div class="game-card">
-          <div class="hero-stats">
-            <div class="hero-box">
-              <strong id="gLevelVal">L1</strong>
-              <span>लेव्हल (XP)</span>
+        <div class="preview-scroll">
+          <div class="invoice-paper" id="invoicePaper">
+            <div class="inv-top-row">
+              <div class="shop-brand">
+                <h2 id="pFirmName">CELL CITY</h2>
+                <div class="sub" id="pFirmSub">MOBILE SALES, SERVICE &amp; ACCESSORIES</div>
+                <div class="shop-addr" id="pFirmAddr">Shop No. 49, Shankeshwar Arcade, Athawada Bazar, Ratnagiri 415 612</div>
+              </div>
+              <div class="inv-meta">
+                <div class="tax-badge">TAX INVOICE</div>
+                <p id="pFirmPhone"><strong>AFZAL:</strong> 9960171047 / 7020431772</p>
+                <p><strong>Invoice No:</strong> <span id="pInvNo">25051</span></p>
+                <p><strong>Date:</strong> <span id="pDate"></span></p>
+              </div>
             </div>
-            <div class="hero-box">
-              <strong id="gStreakVal" style="color:#ea580c;">🔥 ०</strong>
-              <span>दिवस स्ट्रीक</span>
+
+            <div class="cust-box">
+              <div><strong>Customer Name:</strong> <span id="pCustName">-</span></div>
+              <div><strong>Mobile:</strong> <span id="pCustMobile">-</span></div>
+              <div><strong>Customer GST No:</strong> <span id="pCustGst">-</span></div>
+              <div><strong>Payment Mode:</strong> <span id="pPayMode">Cash</span></div>
             </div>
-            <div class="hero-box">
-              <strong id="gCoinsVal" style="color:#ca8a04;">🪙 ०</strong>
-              <span>अर्थ-कॉइन्स</span>
+
+            <table class="inv-table">
+              <thead>
+                <tr>
+                  <th class="fit">#</th>
+                  <th>Particulars (Model / IMEI / Battery / Charger / HSN)</th>
+                  <th class="fit num">Qty</th>
+                  <th class="fit num">Rate (₹)</th>
+                  <th class="fit num">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="pItemsBody"></tbody>
+            </table>
+
+            <div class="inv-bottom">
+              <div class="terms">
+                <div><strong>GST TIN: <span id="pFirmGst">27BABPM0657D2ZZ</span></strong></div>
+                <strong>TERMS OF SALE:</strong>
+                1) All transactions are subject to <span id="pFirmCity">Ratnagiri</span> Jurisdiction.<br>
+                2) Goods once sold will not be taken back/replaced.<br>
+                3) Warranty for the products is given by the company to which products belong.<br>
+                4) Problems of the warranty period products are handled by the authorised service station of the company, terms accepted.
+              </div>
+              <div>
+                <table class="totals-table">
+                  <tr>
+                    <td>Taxable Amount</td>
+                    <td style="text-align:right;" id="pSubTotal">₹0.00</td>
+                  </tr>
+                  <tr>
+                    <td>CGST (<span id="pCgstRate">9</span>%)</td>
+                    <td style="text-align:right;" id="pCgstAmt">₹0.00</td>
+                  </tr>
+                  <tr>
+                    <td>SGST (<span id="pSgstRate">9</span>%)</td>
+                    <td style="text-align:right;" id="pSgstAmt">₹0.00</td>
+                  </tr>
+                  <tr class="grand">
+                    <td>Total ₹</td>
+                    <td style="text-align:right;" id="pGrandTotal">₹0.00</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            <div class="sign-area">
+              <div style="font-style:italic; color:var(--primary); font-weight:600;">😊 Thank You! Visit Again.</div>
+              <div style="text-align:right;">
+                <div style="height:24px;"></div>
+                <strong>For <span id="pFirmSign">CELL CITY</span></strong><br>
+                <span style="font-size:0.72rem; color:#555;">Authorised Signatory</span>
+              </div>
             </div>
           </div>
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
-              <span id="gXpText">० / २५० XP</span>
-              <span id="gNextRankText">पुढील लेव्हल</span>
-            </div>
-            <div class="xp-bar-bg"><div class="xp-bar-fill" id="gXpFill"></div></div>
-          </div>
         </div>
 
-        <div class="boss-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:13.5px;">⚔️ लोन बॉस बॅटल</strong>
-            <span id="gBossPct" style="font-size:12px; font-weight:800; color:#fde047;">१००% HP बाकी</span>
-          </div>
-          <div class="boss-hp-bg"><div class="boss-hp-fill" id="gBossFill" style="width:100%;"></div></div>
-          <span style="font-size:11.5px; color:#fecaca;" id="gBossDesc">बॉसला हरवण्यासाठी ईएमआय किंवा एक्स्ट्रा पेमेंट करा!</span>
-        </div>
-
-        <div class="game-card">
-          <strong style="font-size:13px; color:#0f172a;">🎯 तुमची मिशन्स (ऑटो-ट्रॅक)</strong>
-          <div id="gQuestList" style="display:flex; flex-direction:column; gap:6px;"></div>
-        </div>
-
-        <div class="game-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong style="font-size:13px; color:#0f172a;">🛍️ स्वतःसाठी बक्षीस (रिवॉर्ड शॉप)</strong>
-            <span style="font-size:11px; color:#64748b;">कॉइन्स वापरून ट्रीट घ्या</span>
-          </div>
-          <div id="gShopList" style="display:flex; flex-direction:column; gap:6px;"></div>
-        </div>
-
-        <div class="game-card">
-          <strong style="font-size:13px; color:#0f172a;">🏅 जिंकलेले बॅजेस</strong>
-          <div class="badges-grid" id="gBadgesGrid"></div>
+        <div class="action-bar no-print">
+          <button class="btn btn-primary" onclick="saveBill()">💾 Save Bill</button>
+          <button class="btn btn-secondary" onclick="window.print()">🖨️ Print</button>
+          <button class="btn btn-whatsapp" onclick="shareWhatsApp()">📲 WhatsApp Text</button>
+          <button class="btn btn-share" id="btnShareImg" onclick="shareBillImage()">📤 Direct Share</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- एडिट मोडल -->
-  <div class="modal-backdrop" id="editModal">
-    <div class="modal-box">
-      <h3>नोंद एडिट करा</h3>
-      <input type="hidden" id="editTxId" />
-      <input type="date" id="editTxDate" />
-      <select id="editTxType" onchange="updateEditCategories()">
-        <option value="खर्च">खर्च (- वजा)</option>
-        <option value="जमा">जमा (+)</option>
-      </select>
-      <select id="editTxMode">
-        <option value="यूपीआय/बँक">📱 यूपीआय/बँक</option>
-        <option value="कॅश">💵 कॅश</option>
-      </select>
-      <select id="editTxCat"></select>
-      <input type="text" id="editTxNote" placeholder="तपशील" />
-      <input type="number" id="editTxAmt" placeholder="रक्कम ₹" min="1" />
-      <div class="modal-actions">
-        <button class="btn-icon" onclick="closeModal('editModal')">रद्द करा</button>
-        <button class="btn-add" onclick="saveEditedTransaction()">सेव्ह करा ✓</button>
-      </div>
-    </div>
-  </div>
+    <!-- HISTORY & BACKUP SECTION -->
+    <div id="sectionHistory" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Saved Bills &amp; Backup</span>
+          <input type="text" id="searchBox" placeholder="Search firm, name, mobile, bill no..." style="padding:6px 10px; font-size:0.82rem; width:220px;" oninput="renderHistory()" />
+        </div>
 
-  <!-- एक्स्ट्रा लोन पेमेंट मोडल -->
-  <div class="modal-backdrop" id="extraModal">
-    <div class="modal-box">
-      <h3>लोन एक्स्ट्रा पेमेंट</h3>
-      <p id="extraModalInfo" style="font-size:12px; color:#475569;"></p>
-      <input type="hidden" id="extraEmiId" />
-      <input type="number" id="extraPayAmt" placeholder="एक्स्ट्रा रक्कम ₹ (उदा. 5000)" min="1" />
-      <div class="modal-actions">
-        <button class="btn-icon" onclick="closeModal('extraModal')">रद्द करा</button>
-        <button class="btn-add" onclick="submitExtraPayment()">जमा करा ✓</button>
+        <div class="backup-bar">
+          <button class="btn btn-primary" onclick="downloadBackup()">⬇️ Download Full Backup</button>
+          <button class="btn btn-whatsapp" onclick="backupToWhatsApp()">📲 WhatsApp All Bills</button>
+          <button class="btn btn-outline" onclick="document.getElementById('restoreFile').click()">⬆️ Restore Backup</button>
+          <input type="file" id="restoreFile" accept=".json" class="hidden" onchange="restoreBackup(event)" />
+        </div>
+
+        <div id="historyList"></div>
       </div>
     </div>
   </div>
 
   <script>
-    /* 🔐 DEVICE LOCK & BUILT-IN ADMIN ENGINE */
-    const SELLER_WHATSAPP = "919960171047";
-    const SECRET_SALT = "MAZA_HISHOB_LAKSHYA_2026_PRO";
-    const MASTER_ADMIN_KEY = "LAKSHYA-99"; // ही मास्टर की ज्या डिव्हाइसवर टाकाल तिथे Admin Panel दिसेल
-    const STORAGE_DEVICE_ID = "mh_device_id_v1";
-    const STORAGE_UNLOCKED_KEY = "mh_unlocked_key_v1";
-    const STORAGE_IS_ADMIN = "mh_is_admin_device_v1";
+    const STORAGE_KEY = 'cell_city_bills_v2';
+    const FIRMS_KEY = 'billing_firms_v1';
 
-    let adminReadyMessage = "";
-
-    function getOrCreateDeviceId() {
-      let devId = localStorage.getItem(STORAGE_DEVICE_ID);
-      if (!devId) {
-        const randNum = Math.floor(100000 + Math.random() * 900000);
-        devId = "MH-" + randNum;
-        localStorage.setItem(STORAGE_DEVICE_ID, devId);
+    const DEFAULT_FIRMS = [
+      {
+        id: 'cell_city',
+        name: 'CELL CITY',
+        sub: 'MOBILE SALES, SERVICE & ACCESSORIES',
+        addr: 'Shop No. 49, Shankeshwar Arcade, Athawada Bazar, Ratnagiri 415 612',
+        phone: 'AFZAL: 9960171047 / 7020431772',
+        gst: '27BABPM0657D2ZZ',
+        city: 'Ratnagiri'
+      },
+      {
+        id: 'ss_mobiles',
+        name: 'SS MOBILES',
+        sub: 'MOBILE SALES, SERVICE & ACCESSORIES',
+        addr: 'Ratnagiri, Maharashtra 415 612',
+        phone: 'Contact: -',
+        gst: '-',
+        city: 'Ratnagiri'
+      },
+      {
+        id: 'moraya_mobiles',
+        name: 'MORAYA MOBILES & ELECTRONICS',
+        sub: 'MOBILE & ELECTRONICS SHOWROOM',
+        addr: 'Ratnagiri, Maharashtra 415 612',
+        phone: 'Contact: -',
+        gst: '-',
+        city: 'Ratnagiri'
       }
-      return devId;
-    }
+    ];
 
-    function computeExpectedKey(deviceId) {
-      const cleanId = String(deviceId || "").trim().toUpperCase();
-      const str = cleanId + "::" + SECRET_SALT;
-      let hash = 5381;
-      for (let i = 0; i < str.length; i++) {
-        hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
+    let activeFirm = DEFAULT_FIRMS[0];
+    let items = [];
+    let scanStream = null;
+    let activeScanIndex = null;
+    let torchOn = false;
+    let nativeBarcodeTimer = null;
+
+    /* FIRM MANAGEMENT */
+    function getFirms() {
+      const saved = localStorage.getItem(FIRMS_KEY);
+      if (!saved) {
+        localStorage.setItem(FIRMS_KEY, JSON.stringify(DEFAULT_FIRMS));
+        return DEFAULT_FIRMS;
       }
-      const codeNum = Math.abs(hash % 900000) + 100000;
-      return "PRO-" + codeNum;
+      return JSON.parse(saved);
     }
 
-    function isAppLicensed() {
-      const devId = getOrCreateDeviceId();
-      const savedKey = (localStorage.getItem(STORAGE_UNLOCKED_KEY) || "").trim().toUpperCase();
-      return savedKey === computeExpectedKey(devId) || savedKey === MASTER_ADMIN_KEY;
+    function setFirms(firms) {
+      localStorage.setItem(FIRMS_KEY, JSON.stringify(firms));
     }
 
-    function isAdminDevice() {
-      const savedKey = (localStorage.getItem(STORAGE_UNLOCKED_KEY) || "").trim().toUpperCase();
-      return localStorage.getItem(STORAGE_IS_ADMIN) === "true" || savedKey === MASTER_ADMIN_KEY;
+    function renderFirmList() {
+      const firms = getFirms();
+      const container = document.getElementById('firmListContainer');
+      container.innerHTML = '';
+
+      firms.forEach((firm) => {
+        const div = document.createElement('div');
+        div.className = 'firm-card' + (activeFirm && activeFirm.id === firm.id ? ' selected' : '');
+        div.innerHTML = `
+          <div style="flex:1;" onclick="selectFirm('${firm.id}')">
+            <h4>${firm.name}</h4>
+            <small>${firm.addr}</small>
+            <small><strong>${firm.phone}</strong> ${firm.gst && firm.gst !== '-' ? ' • GST: ' + firm.gst : ''}</small>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            <button type="button" class="btn btn-primary" style="padding:6px 12px; font-size:0.78rem;" onclick="selectFirm('${firm.id}')">Select</button>
+            ${firm.id !== 'cell_city' ? `<button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:0.7rem;" onclick="deleteFirm(event, '${firm.id}')">Remove</button>` : ''}
+          </div>
+        `;
+        container.appendChild(div);
+      });
     }
 
-    function applyAdminUI() {
-      const adminBtn = document.getElementById("btnAdminMenu");
-      if (isAdminDevice()) {
-        adminBtn.style.display = "block";
-        document.getElementById("headerSubBrand").textContent = "रोजचा जमा-खर्च • 👑 Admin";
-      } else {
-        adminBtn.style.display = "none";
-      }
+    function openFirmSelector() {
+      renderFirmList();
+      document.getElementById('firmModalOverlay').classList.remove('hidden');
     }
 
-    function copyDeviceId() {
-      const devId = getOrCreateDeviceId();
-      navigator.clipboard.writeText(devId).then(() => {
-        alert("Device ID कॉपी झाला: " + devId);
-      }).catch(() => prompt("हा Device ID कॉपी करा:", devId));
+    function selectFirm(firmId) {
+      const firms = getFirms();
+      const found = firms.find(f => f.id === firmId);
+      if (!found) return;
+      activeFirm = found;
+      applyFirmToUI();
+      document.getElementById('firmModalOverlay').classList.add('hidden');
     }
 
-    function sendIdWhatsApp() {
-      const devId = getOrCreateDeviceId();
-      const msg = encodeURIComponent(`नमस्कार, मला 'माझा हिशोब' प्रो ॲपची Unlock Key हवी आहे.\nमाझा Device ID: ${devId}`);
-      window.open(`https://wa.me/${SELLER_WHATSAPP}?text=${msg}`, "_blank");
+    function applyFirmToUI() {
+      document.getElementById('topFirmName').innerText = activeFirm.name;
+      document.getElementById('topFirmSub').innerText = `${activeFirm.sub} • ${activeFirm.city}`;
+      document.getElementById('formGstLabel').innerText = activeFirm.gst || '-';
+      document.getElementById('previewFirmTag').innerText = activeFirm.name;
+
+      document.getElementById('pFirmName').innerText = activeFirm.name;
+      document.getElementById('pFirmSub').innerText = activeFirm.sub;
+      document.getElementById('pFirmAddr').innerText = activeFirm.addr;
+      document.getElementById('pFirmPhone').innerHTML = activeFirm.phone;
+      document.getElementById('pFirmGst').innerText = activeFirm.gst || '-';
+      document.getElementById('pFirmCity').innerText = activeFirm.city || 'Ratnagiri';
+      document.getElementById('pFirmSign').innerText = activeFirm.name;
     }
 
-    function verifyUnlockKey() {
-      const devId = getOrCreateDeviceId();
-      const entered = (document.getElementById("unlockKeyInput").value || "").trim().toUpperCase();
-      const expected = computeExpectedKey(devId);
-
-      if (entered === expected || entered === MASTER_ADMIN_KEY) {
-        localStorage.setItem(STORAGE_UNLOCKED_KEY, entered);
-        if (entered === MASTER_ADMIN_KEY) {
-          localStorage.setItem(STORAGE_IS_ADMIN, "true");
-        }
-        applyAdminUI();
-        document.getElementById("licenseOverlay").classList.remove("active");
-        document.getElementById("licError").style.display = "none";
-        playVictorySound();
-        launchConfetti();
-        alert(entered === MASTER_ADMIN_KEY
-          ? "👑 Admin मोड सक्रिय! आता '⚙️ डेटा' मेनूमध्ये Key Generator उपलब्ध आहे."
-          : "अभिनंदन! 'माझा हिशोब' प्रो आवृत्ती या मोबाईलवर कायमची अनलॉक झाली आहे.");
-      } else {
-        document.getElementById("licError").style.display = "block";
-      }
+    function toggleNewFirmForm() {
+      document.getElementById('newFirmForm').classList.toggle('hidden');
     }
 
-    function showLicenseInfo() {
-      const devId = getOrCreateDeviceId();
-      const adminStatus = isAdminDevice() ? "👑 Admin Device (Key Generator सक्रिय)" : "👤 Customer Pro License";
-      alert(`✅ लायसन्स सक्रिय (Active)\n\nDevice ID: ${devId}\nप्रकार: ${adminStatus}`);
-    }
-
-    function openAdminKeyGen() {
-      if (!isAdminDevice()) return;
-      document.getElementById("adminCustDevId").value = "";
-      document.getElementById("adminKeyOutput").style.display = "none";
-      document.getElementById("btnCopyAdminMsg").style.display = "none";
-      document.getElementById("adminModal").classList.add("open");
-    }
-
-    function generateCustomerKey() {
-      const custId = (document.getElementById("adminCustDevId").value || "").trim().toUpperCase();
-      if (!custId) {
-        alert("कृपया ग्राहकाचा Device ID टाका.");
+    function saveNewFirm() {
+      const name = document.getElementById('nfName').value.trim();
+      const addr = document.getElementById('nfAddr').value.trim();
+      if (!name || !addr) {
+        alert('Krupaya Firm Name ani Address bhara.');
         return;
       }
-      const key = computeExpectedKey(custId);
-      const outEl = document.getElementById("adminKeyOutput");
-      outEl.textContent = key;
-      outEl.style.display = "block";
-      document.getElementById("btnCopyAdminMsg").style.display = "block";
 
-      adminReadyMessage = `धन्यवाद! तुमचे *माझा हिशोब (प्रो)* ॲप ॲक्टिव्हेट करण्यासाठी खालील माहिती वापरा:\n\n📱 *Device ID:* ${custId}\n🔑 *Unlock Key:* ${key}\n\nॲपमध्ये ही Key टाकून अनलॉक करा.`;
+      const newFirm = {
+        id: 'firm_' + Date.now(),
+        name: name.toUpperCase(),
+        sub: document.getElementById('nfSub').value.trim() || 'MOBILE SALES, SERVICE & ACCESSORIES',
+        addr: addr,
+        phone: document.getElementById('nfPhone').value.trim() || '-',
+        gst: document.getElementById('nfGst').value.trim() || '-',
+        city: document.getElementById('nfCity').value.trim() || 'Ratnagiri'
+      };
+
+      const firms = getFirms();
+      firms.push(newFirm);
+      setFirms(firms);
+
+      document.getElementById('nfName').value = '';
+      document.getElementById('nfAddr').value = '';
+      document.getElementById('nfPhone').value = '';
+      document.getElementById('nfGst').value = '';
+      document.getElementById('newFirmForm').classList.add('hidden');
+
+      selectFirm(newFirm.id);
     }
 
-    function copyAdminWhatsAppMsg() {
-      navigator.clipboard.writeText(adminReadyMessage).then(() => {
-        alert("WhatsApp मेसेज कॉपी झाला आहे! आता ग्राहकाच्या चॅटमध्ये Paste करा.");
-      }).catch(() => prompt("हा मेसेज कॉपी करा:", adminReadyMessage));
+    function deleteFirm(event, firmId) {
+      event.stopPropagation();
+      if (!confirm('Hi firm list madhun kadhun takaychi ka?')) return;
+      const firms = getFirms().filter(f => f.id !== firmId);
+      setFirms(firms);
+      renderFirmList();
     }
 
-    /* मुख्य ॲप डेटा व लॉजिक */
-    const STORAGE_TX = "lj_jama_kharch_tx_v1";
-    const STORAGE_EMI = "lj_upcoming_emi_v1";
-    const STORAGE_UDHAR = "lj_udhar_v1";
-    const STORAGE_BUDGET = "lj_monthly_budget_v1";
-    const STORAGE_PIN = "lj_app_pin_v1";
-    const STORAGE_LAST_BACKUP = "lj_last_backup_v1";
-    const STORAGE_GAME = "lj_game_state_v1";
-
-    let transactions = JSON.parse(localStorage.getItem(STORAGE_TX) || "[]");
-    let emiPlans = JSON.parse(localStorage.getItem(STORAGE_EMI) || "[]");
-    let udharList = JSON.parse(localStorage.getItem(STORAGE_UDHAR) || "[]");
-    let monthlyBudget = Number(localStorage.getItem(STORAGE_BUDGET) || 15000);
-    let savedPin = localStorage.getItem(STORAGE_PIN) || "";
-    let gameState = JSON.parse(localStorage.getItem(STORAGE_GAME) || '{"spentCoins":0,"settledUdharCount":0,"redeemed":[]}');
-
-    const categories = {
-      "खर्च": [
-        "लोन हप्ता (डेब्ट ईएमआय)",
-        "घर खर्च / किराणा",
-        "पेट्रोल / प्रवास",
-        "चहा / नाश्ता / फूड",
-        "मोबाईल / बिल / रिचार्ज",
-        "आरोग्य / मेडिसिन",
-        "इतर खर्च"
-      ],
-      "जमा": [
-        "पगार (सॅलरी)",
-        "इन्सेन्टिव्ह / बोनस",
-        "साईड इन्कम / टूल",
-        "उसनवार परत",
-        "इतर जमा"
-      ]
-    };
-
-    const marathiMonths = [
-      "जानेवारी", "फेब्रुवारी", "मार्च", "एप्रिल", "मे", "जून",
-      "जुलै", "ऑगस्ट", "सप्टेंबर", "ऑक्टोबर", "नोव्हेंबर", "डिसेंबर"
-    ];
-
-    const rewardShopItems = [
-      { id: "tea", icon: "☕", name: "स्पेशल चहा / कॉफी ट्रीट", cost: 40 },
-      { id: "snack", icon: "🍕", name: "आवडता नाश्ता / पिझ्झा", cost: 120 },
-      { id: "movie", icon: "🎬", name: "वीकेंड मुव्ही तिकीट", cost: 250 },
-      { id: "book", icon: "📚", name: "नवीन पुस्तक / गॅझेट", cost: 400 }
-    ];
-
-    function getLocalTodayIST() {
-      return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    function getBills() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : [];
     }
 
-    function playVictorySound() {
+    function setBills(bills) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(bills));
+      document.getElementById('billCount').innerText = bills.length;
+    }
+
+    function formatDateDisplay(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    /* DUAL ENGINE: LIVE BARCODE + OCR 15-DIGIT IMEI READER */
+    function applyZoom(val) {
+      document.getElementById('zoomVal').innerText = val + 'x';
+      const video = document.getElementById('scannerVideo');
+      video.style.transform = `scale(${val})`;
+      if (scanStream) {
+        const track = scanStream.getVideoTracks()[0];
+        if (track && track.getCapabilities && track.getCapabilities().zoom) {
+          track.applyConstraints({ advanced: [{ zoom: parseFloat(val) }] }).catch(() => {});
+        }
+      }
+    }
+
+    async function startScanner(index) {
+      activeScanIndex = index;
+      torchOn = false;
+      const modal = document.getElementById('scannerModal');
+      const video = document.getElementById('scannerVideo');
+      const hint = document.getElementById('scannerHint');
+      document.getElementById('imeiChoices').innerHTML = '';
+
+      modal.classList.remove('hidden');
+      hint.innerText = 'Box varil IMEI numbers hirvya box madhe gheun "📸 Read IMEI" daba.';
+
       try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.08);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.08 + 0.25);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.08);
-          osc.stop(ctx.currentTime + i * 0.08 + 0.25);
-        });
-      } catch (e) {}
-    }
-
-    function launchConfetti() {
-      const canvas = document.getElementById("confettiCanvas");
-      const ctx = canvas.getContext("2d");
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      const pieces = Array.from({ length: 70 }, () => ({
-        x: Math.random() * canvas.width,
-        y: Math.random() * -100,
-        r: Math.random() * 6 + 4,
-        dx: (Math.random() - 0.5) * 4,
-        dy: Math.random() * 4 + 3,
-        color: ["#f59e0b", "#10b981", "#3b82f6", "#ef4444", "#a855f7"][Math.floor(Math.random() * 5)]
-      }));
-
-      let frames = 0;
-      function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pieces.forEach(p => {
-          ctx.fillStyle = p.color;
-          ctx.fillRect(p.x, p.y, p.r, p.r * 1.4);
-          p.x += p.dx;
-          p.y += p.dy;
-        });
-        frames++;
-        if (frames < 85) requestAnimationFrame(draw);
-        else ctx.clearRect(0, 0, canvas.width, canvas.height);
-      }
-      draw();
-    }
-
-    function init() {
-      const devId = getOrCreateDeviceId();
-      document.getElementById("displayDeviceId").textContent = devId;
-
-      if (!isAppLicensed()) {
-        document.getElementById("licenseOverlay").classList.add("active");
-      }
-
-      applyAdminUI();
-
-      if (savedPin && savedPin.length === 4) {
-        document.getElementById("pinOverlay").classList.add("active");
-        document.getElementById("btnPinMenu").textContent = "🔓 पिन लॉक बंद करा";
-      }
-
-      const todayIST = getLocalTodayIST();
-      document.getElementById("txDate").value = todayIST;
-      document.getElementById("emiStart").value = todayIST.slice(0, 7);
-      updateCategories();
-      checkBackupNudge();
-      renderAll();
-
-      document.addEventListener("click", () => {
-        document.getElementById("dataMenu").classList.remove("open");
-      });
-    }
-
-    function checkPin() {
-      const val = document.getElementById("pinInput").value;
-      if (val.length === 4) {
-        if (val === savedPin) {
-          document.getElementById("pinOverlay").classList.remove("active");
-          document.getElementById("pinError").style.display = "none";
-        } else {
-          document.getElementById("pinError").style.display = "block";
-          document.getElementById("pinInput").value = "";
-        }
-      }
-    }
-
-    function configurePin() {
-      if (savedPin) {
-        if (confirm("पिन लॉक बंद करायचा का?")) {
-          savedPin = "";
-          localStorage.removeItem(STORAGE_PIN);
-          document.getElementById("btnPinMenu").textContent = "🔒 पिन लॉक सेट करा";
-          alert("पिन लॉक बंद केला आहे.");
-        }
-      } else {
-        const newPin = prompt("नवीन ४-अंकी पिन टाका (उदा. 1234):");
-        if (newPin && /^\d{4}$/.test(newPin)) {
-          savedPin = newPin;
-          localStorage.setItem(STORAGE_PIN, newPin);
-          document.getElementById("btnPinMenu").textContent = "🔓 पिन लॉक बंद करा";
-          alert("४-अंकी पिन लॉक सेट झाला!");
-        } else if (newPin !== null) {
-          alert("कृपया फक्त ४ आकडे टाका.");
-        }
-      }
-    }
-
-    function checkBackupNudge() {
-      if (transactions.length < 3) return;
-      const last = Number(localStorage.getItem(STORAGE_LAST_BACKUP) || 0);
-      const daysDiff = (Date.now() - last) / (1000 * 60 * 60 * 24);
-      document.getElementById("backupNudge").style.display = (!last || daysDiff >= 7) ? "flex" : "none";
-    }
-
-    function toggleDataMenu(e) {
-      e.stopPropagation();
-      document.getElementById("dataMenu").classList.toggle("open");
-    }
-
-    function updateCategories() {
-      const type = document.getElementById("txType").value;
-      document.getElementById("txCat").innerHTML = categories[type].map(c => `<option value="${c}">${c}</option>`).join("");
-    }
-
-    function updateEditCategories(selectedCat = "") {
-      const type = document.getElementById("editTxType").value;
-      document.getElementById("editTxCat").innerHTML = categories[type]
-        .map(c => `<option value="${c}" ${c === selectedCat ? "selected" : ""}>${c}</option>`).join("");
-    }
-
-    function switchTab(tab) {
-      ["daily", "emi", "udhar", "summary"].forEach(t => {
-        const cap = t.charAt(0).toUpperCase() + t.slice(1);
-        document.getElementById("btnTab" + cap).classList.toggle("active", tab === t);
-        document.getElementById("pane" + cap).classList.toggle("active", tab === t);
-      });
-      if (tab === "summary") {
-        renderMonthWise();
-        renderCategoryChart();
-      }
-    }
-
-    function saveAll() {
-      localStorage.setItem(STORAGE_TX, JSON.stringify(transactions));
-      localStorage.setItem(STORAGE_EMI, JSON.stringify(emiPlans));
-      localStorage.setItem(STORAGE_UDHAR, JSON.stringify(udharList));
-      localStorage.setItem(STORAGE_BUDGET, String(monthlyBudget));
-      localStorage.setItem(STORAGE_GAME, JSON.stringify(gameState));
-      renderAll();
-    }
-
-    function renderAll() {
-      renderSummary();
-      renderDayWise();
-      renderEmis();
-      renderUdhar();
-      renderMonthWise();
-      renderCategoryChart();
-      updateSimulator();
-      renderGameZone();
-    }
-
-    function formatINR(num) {
-      return "₹" + Math.round(Number(num || 0)).toLocaleString("en-IN");
-    }
-
-    function formatDateMarathi(isoDate) {
-      if (!isoDate) return "";
-      const [y, m, d] = isoDate.split("-");
-      return `${d} ${marathiMonths[Number(m) - 1]} ${y}`;
-    }
-
-    function formatMonthMarathi(ym) {
-      if (!ym) return "";
-      const [y, m] = ym.split("-");
-      return `${marathiMonths[Number(m) - 1]} ${y}`;
-    }
-
-    function isLoanCategory(cat) {
-      return cat === "लोन हप्ता (डेब्ट ईएमआय)" || cat === "Karja Hapta (Debt EMI)";
-    }
-
-    function normalizeType(type) {
-      return (type === "जमा" || type === "Jama") ? "जमा" : "खर्च";
-    }
-
-    function setMonthlyBudget() {
-      const val = prompt("चालू महिन्याचे कमाल खर्च बजेट टाका (₹ मध्ये):", monthlyBudget);
-      if (val !== null && !isNaN(val) && Number(val) > 0) {
-        monthlyBudget = Number(val);
-        saveAll();
-      }
-    }
-
-    function getRemainingPrincipal(p) {
-      return Math.max(0, (p.total * p.monthly) - (p.paid * p.monthly) - Number(p.extraPaidAmt || 0));
-    }
-
-    function renderSummary() {
-      let grossJama = 0, kharch = 0, emiPaid = 0;
-      let cashNet = 0, upiNet = 0;
-      let curMonthJama = 0, curMonthKharch = 0;
-
-      const todayIST = getLocalTodayIST();
-      const curYM = todayIST.slice(0, 7);
-
-      transactions.forEach(t => {
-        const amt = Number(t.amt);
-        const isCurrentMonth = t.date.startsWith(curYM);
-        const isCash = t.mode === "कॅश";
-
-        if (normalizeType(t.type) === "जमा") {
-          grossJama += amt;
-          if (isCurrentMonth) curMonthJama += amt;
-          if (isCash) cashNet += amt; else upiNet += amt;
-        } else {
-          kharch += amt;
-          if (isCurrentMonth) curMonthKharch += amt;
-          if (isLoanCategory(t.cat)) emiPaid += amt;
-          if (isCash) cashNet -= amt; else upiNet -= amt;
-        }
-      });
-
-      const netJama = grossJama - kharch;
-      const monthNet = curMonthJama - curMonthKharch;
-      const netEl = document.getElementById("sumNetJama");
-      const cardEl = document.getElementById("cardNetJama");
-
-      netEl.textContent = formatINR(netJama);
-      if (netJama < 0) {
-        netEl.style.color = "#b91c1c"; cardEl.style.borderColor = "#b91c1c"; cardEl.style.background = "#fef2f2";
-      } else {
-        netEl.style.color = "#15803d"; cardEl.style.borderColor = "#15803d"; cardEl.style.background = "#f0fdf4";
-      }
-
-      document.getElementById("subWalletSplit").textContent = `कॅश: ${formatINR(cashNet)} | यूपीआय: ${formatINR(upiNet)}`;
-      document.getElementById("subGrossJama").textContent = `मूळ एकूण जमा: ${formatINR(grossJama)}`;
-      document.getElementById("subMonthNet").textContent = `चालू महिना शिल्लक: ${formatINR(monthNet)}`;
-      document.getElementById("sumKharch").textContent = formatINR(kharch);
-      document.getElementById("sumEmiPaid").textContent = formatINR(emiPaid);
-
-      const totalBakiLoan = emiPlans.reduce((sum, p) => sum + getRemainingPrincipal(p), 0);
-      document.getElementById("sumBakiLoan").textContent = formatINR(totalBakiLoan);
-
-      const pct = monthlyBudget > 0 ? Math.min(100, Math.round((curMonthKharch / monthlyBudget) * 100)) : 0;
-      const fill = document.getElementById("budgetBarFill");
-      fill.style.width = pct + "%";
-      fill.style.background = curMonthKharch > monthlyBudget ? "#b91c1c" : (pct >= 80 ? "#d97706" : "#15803d");
-
-      document.getElementById("budgetStatusText").textContent = `${formatINR(curMonthKharch)} / ${formatINR(monthlyBudget)} (${pct}%)`;
-      document.getElementById("budgetStatusText").style.color = curMonthKharch > monthlyBudget ? "#b91c1c" : "#0f172a";
-
-      const [y, m, d] = todayIST.split("-").map(Number);
-      const totalDaysInMonth = new Date(y, m, 0).getDate();
-      const remDays = Math.max(1, totalDaysInMonth - d + 1);
-      const remBudget = monthlyBudget - curMonthKharch;
-      const safeEl = document.getElementById("safeToSpendText");
-
-      if (remBudget <= 0) {
-        safeEl.textContent = "⚠️ बजेट संपले!"; safeEl.style.background = "#fee2e2"; safeEl.style.color = "#b91c1c";
-      } else {
-        const dailySafe = Math.floor(remBudget / remDays);
-        safeEl.textContent = `आजचा सेफ खर्च: ${formatINR(dailySafe)}/दिवस`;
-        safeEl.style.background = "#eff6ff"; safeEl.style.color = "#00529b";
-      }
-    }
-
-    function calculateStreak() {
-      const uniqueDates = [...new Set(transactions.map(t => t.date))].sort((a, b) => b.localeCompare(a));
-      if (uniqueDates.length === 0) return 0;
-
-      let streak = 0;
-      let checkDate = new Date(getLocalTodayIST() + "T00:00:00");
-
-      if (uniqueDates[0] !== getLocalTodayIST()) {
-        checkDate.setDate(checkDate.getDate() - 1);
-      }
-
-      for (const dStr of uniqueDates) {
-        const expected = checkDate.toLocaleDateString("en-CA");
-        if (dStr === expected) {
-          streak++;
-          checkDate.setDate(checkDate.getDate() - 1);
-        } else if (dStr < expected) {
-          break;
-        }
-      }
-      return streak;
-    }
-
-    function openGameZone() {
-      renderGameZone();
-      document.getElementById("gameModal").classList.add("open");
-    }
-
-    function renderGameZone() {
-      const todayIST = getLocalTodayIST();
-      const curYM = todayIST.slice(0, 7);
-
-      const streak = calculateStreak();
-      const totalEntries = transactions.length;
-      const totalEmisPaidCount = emiPlans.reduce((s, p) => s + Number(p.paid || 0), 0);
-      const totalExtraAmt = emiPlans.reduce((s, p) => s + Number(p.extraPaidAmt || 0), 0);
-      const completedLoans = emiPlans.filter(p => getRemainingPrincipal(p) <= 0).length;
-
-      let todayKharch = 0, curMonthKharch = 0, hasTodayEntry = false, curMonthEmiPaid = false;
-      transactions.forEach(t => {
-        if (t.date === todayIST) {
-          hasTodayEntry = true;
-          if (normalizeType(t.type) === "खर्च") todayKharch += Number(t.amt);
-        }
-        if (t.date.startsWith(curYM) && normalizeType(t.type) === "खर्च") {
-          curMonthKharch += Number(t.amt);
-          if (isLoanCategory(t.cat)) curMonthEmiPaid = true;
-        }
-      });
-
-      const [y, m, d] = todayIST.split("-").map(Number);
-      const remDays = Math.max(1, new Date(y, m, 0).getDate() - d + 1);
-      const dailySafeLimit = Math.max(0, Math.floor((monthlyBudget - curMonthKharch + todayKharch) / remDays));
-      const underSafeToday = todayKharch <= dailySafeLimit;
-      const underBudget80 = curMonthKharch <= monthlyBudget * 0.8;
-      const lastBackup = Number(localStorage.getItem(STORAGE_LAST_BACKUP) || 0);
-      const recentBackup = lastBackup && ((Date.now() - lastBackup) / (1000 * 60 * 60 * 24) < 7);
-
-      let totalXP = (totalEntries * 10)
-        + (totalEmisPaidCount * 150)
-        + Math.floor(totalExtraAmt / 100)
-        + (streak * 25)
-        + (completedLoans * 300)
-        + ((gameState.settledUdharCount || 0) * 50)
-        + (underBudget80 && totalEntries > 0 ? 100 : 0);
-
-      const xpPerLevel = 250;
-      const level = Math.floor(totalXP / xpPerLevel) + 1;
-      const curLevelXP = totalXP % xpPerLevel;
-      const xpPct = Math.round((curLevelXP / xpPerLevel) * 100);
-
-      const ranks = [
-        "नवशिका", "हिशोब रक्षक", "बजेट शिलेदार", "बचत मास्टर",
-        "अर्थ-योद्धा", "कर्ज विजेता", "धन-नियोजक", "अर्थ-सम्राट"
-      ];
-      const rankTitle = ranks[Math.min(ranks.length - 1, Math.floor((level - 1) / 2))];
-
-      const earnedCoins = Math.floor(totalXP / 5);
-      const availableCoins = Math.max(0, earnedCoins - Number(gameState.spentCoins || 0));
-
-      document.getElementById("btnGameHeader").textContent = `🎮 L${level} • 🔥${streak}`;
-      document.getElementById("gameRankSubtitle").textContent = `लेव्हल ${level} • ${rankTitle}`;
-      document.getElementById("gLevelVal").textContent = `L${level}`;
-      document.getElementById("gStreakVal").textContent = `🔥 ${streak}`;
-      document.getElementById("gCoinsVal").textContent = `🪙 ${availableCoins}`;
-      document.getElementById("gXpText").textContent = `${curLevelXP} / ${xpPerLevel} XP (एकूण ${totalXP})`;
-      document.getElementById("gNextRankText").textContent = `पुढील: L${level + 1}`;
-      document.getElementById("gXpFill").style.width = xpPct + "%";
-
-      const totalOriginalLoan = emiPlans.reduce((s, p) => s + (p.total * p.monthly), 0);
-      const totalRemLoan = emiPlans.reduce((s, p) => s + getRemainingPrincipal(p), 0);
-      if (totalOriginalLoan <= 0) {
-        document.getElementById("gBossPct").textContent = "बॉस नाही 🎉";
-        document.getElementById("gBossFill").style.width = "0%";
-        document.getElementById("gBossDesc").textContent = "सध्या कोणतेही लोन नाही. तुम्ही पूर्णपणे मुक्त आहात!";
-      } else {
-        const hpPct = Math.round((totalRemLoan / totalOriginalLoan) * 100);
-        const dmgDone = totalOriginalLoan - totalRemLoan;
-        document.getElementById("gBossPct").textContent = `${hpPct}% HP बाकी`;
-        document.getElementById("gBossFill").style.width = hpPct + "%";
-        document.getElementById("gBossDesc").textContent = `आतापर्यंत ${formatINR(dmgDone)} डॅमेज दिले! बाकी HP: ${formatINR(totalRemLoan)}`;
-      }
-
-      const quests = [
-        { title: "आजची किमान १ नोंद करा", xp: "+२० XP", done: hasTodayEntry },
-        { title: "आजच्या सेफ लिमिटमध्ये राहा", xp: "+३० XP", done: underSafeToday },
-        { title: "महिना खर्च ८०% बजेटच्या आत ठेवा", xp: "+१०० XP", done: underBudget80 && totalEntries > 0 },
-        { title: "या महिन्याचा लोन हप्ता भरा", xp: "+१५० XP", done: curMonthEmiPaid },
-        { title: "७ दिवसांत डेटा बॅकअप घ्या", xp: "+५० XP", done: recentBackup }
-      ];
-
-      document.getElementById("gQuestList").innerHTML = quests.map(q => `
-        <div class="quest-item ${q.done ? 'done' : ''}">
-          <span style="font-size:12px; font-weight:700;">${q.done ? '✅' : '⬜'} ${q.title}</span>
-          <span class="badge ${q.done ? 'badge-jama' : 'badge-mode'}">${q.done ? 'पूर्ण ✓' : q.xp}</span>
-        </div>
-      `).join("");
-
-      document.getElementById("gShopList").innerHTML = rewardShopItems.map(item => {
-        const canBuy = availableCoins >= item.cost;
-        return `
-          <div class="shop-item">
-            <span style="font-size:12px; font-weight:700;">${item.icon} ${item.name}</span>
-            <button class="${canBuy ? 'btn-pay' : 'btn-icon'}" ${canBuy ? '' : 'disabled'} onclick="redeemReward('${item.id}', '${item.name}', ${item.cost})">
-              🪙 ${item.cost} घ्या
-            </button>
-          </div>
-        `;
-      }).join("");
-
-      const badges = [
-        { icon: "🌱", name: "पहिली नोंद", unlocked: totalEntries >= 1 },
-        { icon: "🔥", name: "७ दिवस स्ट्रीक", unlocked: streak >= 7 },
-        { icon: "🛡️", name: "बजेट रक्षक", unlocked: underBudget80 && totalEntries >= 5 },
-        { icon: "⚔️", name: "बॉस किलर", unlocked: completedLoans >= 1 },
-        { icon: "⚡", name: "एक्स्ट्रा पॉवर", unlocked: totalExtraAmt >= 1000 },
-        { icon: "💾", name: "सेफ बॅकअप", unlocked: recentBackup }
-      ];
-
-      document.getElementById("gBadgesGrid").innerHTML = badges.map(b => `
-        <div class="trophy-card ${b.unlocked ? 'unlocked' : ''}">
-          <span class="icon">${b.icon}</span>
-          ${b.name}
-        </div>
-      `).join("");
-    }
-
-    function redeemReward(id, name, cost) {
-      if (!confirm(`🪙 ${cost} कॉइन्स वापरून "${name}" हे बक्षीस स्वतःला द्यायचे का?`)) return;
-      gameState.spentCoins = Number(gameState.spentCoins || 0) + cost;
-      if (!gameState.redeemed) gameState.redeemed = [];
-      gameState.redeemed.push({ id, name, date: getLocalTodayIST() });
-      saveAll();
-      playVictorySound();
-      launchConfetti();
-      alert(`अभिनंदन! 🎉 तुम्ही "${name}" हे बक्षीस जिंकले आहे!`);
-    }
-
-    function addTransaction() {
-      const date = document.getElementById("txDate").value;
-      const type = document.getElementById("txType").value;
-      const mode = document.getElementById("txMode").value;
-      const cat = document.getElementById("txCat").value;
-      const note = document.getElementById("txNote").value.trim() || cat;
-      const amt = Number(document.getElementById("txAmt").value);
-
-      if (!date || !amt || amt <= 0) {
-        alert("कृपया तारीख आणि योग्य रक्कम टाका.");
-        return;
-      }
-
-      transactions.unshift({ id: Date.now(), date, type, mode, cat, note, amt });
-      document.getElementById("txNote").value = "";
-      document.getElementById("txAmt").value = "";
-      saveAll();
-    }
-
-    function openEditModal(id) {
-      const tx = transactions.find(t => t.id === id);
-      if (!tx) return;
-      document.getElementById("editTxId").value = tx.id;
-      document.getElementById("editTxDate").value = tx.date;
-      document.getElementById("editTxType").value = normalizeType(tx.type);
-      document.getElementById("editTxMode").value = tx.mode || "यूपीआय/बँक";
-      updateEditCategories(tx.cat);
-      document.getElementById("editTxNote").value = tx.note;
-      document.getElementById("editTxAmt").value = tx.amt;
-      document.getElementById("editModal").classList.add("open");
-    }
-
-    function saveEditedTransaction() {
-      const id = Number(document.getElementById("editTxId").value);
-      const tx = transactions.find(t => t.id === id);
-      if (!tx) return;
-
-      const date = document.getElementById("editTxDate").value;
-      const type = document.getElementById("editTxType").value;
-      const mode = document.getElementById("editTxMode").value;
-      const cat = document.getElementById("editTxCat").value;
-      const note = document.getElementById("editTxNote").value.trim() || cat;
-      const amt = Number(document.getElementById("editTxAmt").value);
-
-      if (!date || amt <= 0) {
-        alert("कृपया योग्य माहिती भरा.");
-        return;
-      }
-
-      if (tx.linkedEmiId) {
-        const plan = emiPlans.find(p => p.id === tx.linkedEmiId);
-        if (plan && plan.linkedTxIds) {
-          const linkObj = plan.linkedTxIds.find(item => (typeof item === "object" ? item.txId === id : item === id));
-          if (linkObj && typeof linkObj === "object" && linkObj.type === "extra") {
-            plan.extraPaidAmt = Math.max(0, Number(plan.extraPaidAmt || 0) + (amt - linkObj.amt));
-            linkObj.amt = amt;
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 }
           }
-        }
-      }
+        });
+        video.srcObject = scanStream;
+        await video.play();
+        applyZoom(document.getElementById('zoomSlider').value);
 
-      Object.assign(tx, { date, type, mode, cat, note, amt });
-      closeModal("editModal");
-      saveAll();
-    }
-
-    function closeModal(modalId) {
-      document.getElementById(modalId).classList.remove("open");
-    }
-
-    function deleteTransaction(id) {
-      if (!confirm("ही नोंद डिलीट करायची का?")) return;
-      const txToDelete = transactions.find(t => t.id === id);
-      if (txToDelete && txToDelete.linkedEmiId) {
-        const plan = emiPlans.find(p => p.id === txToDelete.linkedEmiId);
-        if (plan && Array.isArray(plan.linkedTxIds)) {
-          const idx = plan.linkedTxIds.findIndex(item => (typeof item === "object" ? item.txId === id : item === id));
-          if (idx !== -1) {
-            const removed = plan.linkedTxIds.splice(idx, 1)[0];
-            if (typeof removed === "number" || removed.type === "regular") {
-              plan.paid = Math.max(0, plan.paid - 1);
-            } else if (removed.type === "extra") {
-              plan.extraPaidAmt = Math.max(0, Number(plan.extraPaidAmt || 0) - removed.amt);
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['code_128', 'ean_13', 'code_39', 'itf'] });
+          nativeBarcodeTimer = setInterval(async () => {
+            if (video.readyState === 4) {
+              try {
+                const codes = await detector.detect(video);
+                if (codes.length > 0) {
+                  const found = find15DigitImeis(codes[0].rawValue);
+                  if (found.length > 0) {
+                    selectImeiValue(found[0]);
+                  }
+                }
+              } catch (e) {}
             }
-          }
+          }, 400);
         }
+      } catch (err) {
+        hint.innerText = 'Live camera blocked ahe. Khali "📱 Phone Camera" button dabun box cha photo kadha.';
       }
-      transactions = transactions.filter(t => t.id !== id);
-      saveAll();
     }
 
-    function renderDayWise() {
-      const tbody = document.getElementById("dailyBody");
-      const filter = document.getElementById("filterType").value;
-      const q = document.getElementById("searchDaily").value.toLowerCase();
+    async function toggleTorch() {
+      if (!scanStream) return;
+      const track = scanStream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities || !track.getCapabilities().torch) {
+        alert('Torch support nahi.');
+        return;
+      }
+      torchOn = !torchOn;
+      await track.applyConstraints({ advanced: [{ torch: torchOn }] }).catch(() => {});
+    }
 
-      const sorted = [...transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
-      const filtered = sorted.filter(t => {
-        const nType = normalizeType(t.type);
-        if (filter === "जमा" && nType !== "जमा") return false;
-        if (filter === "खर्च" && nType !== "खर्च") return false;
-        if (filter === "EMI" && !isLoanCategory(t.cat)) return false;
-        if (q && !(t.note.toLowerCase().includes(q) || t.cat.toLowerCase().includes(q) || t.date.includes(q))) return false;
-        return true;
-      });
+    function find15DigitImeis(text) {
+      if (!text) return [];
+      const cleaned = text.replace(/[Oo]/g, '0').replace(/[Il|]/g, '1');
+      const matches = cleaned.match(/\b\d{15}\b/g);
+      if (matches && matches.length > 0) {
+        return [...new Set(matches)];
+      }
+      const loose = cleaned.match(/\d{14,16}/g);
+      return loose ? [...new Set(loose)] : [];
+    }
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">कोणतीही नोंद सापडली नाही.</td></tr>`;
+    async function captureAndReadImei() {
+      const video = document.getElementById('scannerVideo');
+      if (!video || video.readyState < 2) {
+        document.getElementById('nativeCamInput').click();
         return;
       }
 
-      const groups = {};
-      filtered.forEach(t => {
-        if (!groups[t.date]) groups[t.date] = [];
-        groups[t.date].push(t);
-      });
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      await runOcrOnImage(canvas);
+    }
 
-      let html = "";
-      Object.keys(groups).forEach(dateKey => {
-        const dayItems = groups[dateKey];
-        let dayJama = 0, dayKharch = 0;
-        dayItems.forEach(item => {
-          if (normalizeType(item.type) === "जमा") dayJama += Number(item.amt);
-          else dayKharch += Number(item.amt);
+    function scanFromNativePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = async function () {
+        await runOcrOnImage(img);
+      };
+      img.src = URL.createObjectURL(file);
+      event.target.value = '';
+    }
+
+    async function runOcrOnImage(imageSource) {
+      const hint = document.getElementById('scannerHint');
+      const btn = document.getElementById('btnReadImei');
+      const choicesDiv = document.getElementById('imeiChoices');
+      choicesDiv.innerHTML = '';
+
+      if (typeof Tesseract === 'undefined') {
+        alert('OCR engine load zale nahi. Internet connection check kara.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = '⏳ Reading...';
+      hint.innerText = '⏳ Box varil 15-digit IMEI number vachat ahe (2-3 sec)...';
+
+      try {
+        const result = await Tesseract.recognize(imageSource, 'eng', {
+          tessedit_char_whitelist: '0123456789IMEISN:/ -'
         });
-        const dayNet = dayJama - dayKharch;
 
-        html += `
-          <tr class="day-group-row">
-            <td colspan="6">
-              <div class="day-summary-pills">
-                <span>📅 ${formatDateMarathi(dateKey)}</span>
-                <div class="pill-group">
-                  <span style="color:#15803d;">जमा: +${formatINR(dayJama)}</span>
-                  <span style="color:#b91c1c;">खर्च: -${formatINR(dayKharch)}</span>
-                  <span style="color:${dayNet >= 0 ? '#0f172a' : '#b91c1c'};">दिवस शिल्लक: ${formatINR(dayNet)}</span>
-                </div>
-              </div>
-            </td>
-          </tr>
-        `;
+        const text = result.data.text || '';
+        const imeis = find15DigitImeis(text);
 
-        dayItems.forEach(t => {
-          const nType = normalizeType(t.type);
-          const isJama = nType === "जमा";
-          const isEmi = isLoanCategory(t.cat);
-          const badgeClass = isJama ? "badge-jama" : (isEmi ? "badge-emi" : "badge-kharch");
-          const amtClass = isJama ? "amt-jama" : (isEmi ? "amt-emi" : "amt-kharch");
-          const modeLabel = t.mode === "कॅश" ? "💵 कॅश" : "📱 यूपीआय";
+        btn.disabled = false;
+        btn.innerText = '📸 Read IMEI';
 
-          html += `
-            <tr>
-              <td style="color:#64748b; font-size:11.5px; white-space:nowrap;">${t.date}</td>
-              <td><span class="badge ${badgeClass}">${nType}</span> <span class="badge badge-mode">${modeLabel}</span></td>
-              <td>${t.cat}</td>
-              <td>${t.note}</td>
-              <td class="${amtClass}">${isJama ? "+" : "-"} ${formatINR(t.amt)}</td>
-              <td style="display:flex; gap:4px;">
-                <button class="btn-icon" onclick="openEditModal(${t.id})">एडिट</button>
-                <button class="btn-icon btn-del" onclick="deleteTransaction(${t.id})">✕</button>
-              </td>
-            </tr>
-          `;
-        });
-      });
-
-      tbody.innerHTML = html;
-    }
-
-    function addEmiPlan() {
-      const title = document.getElementById("emiTitle").value.trim();
-      const monthly = Number(document.getElementById("emiMonthly").value);
-      const total = Number(document.getElementById("emiTotal").value);
-      const paid = Number(document.getElementById("emiPaid").value || 0);
-      const startMonth = document.getElementById("emiStart").value;
-
-      if (!title || monthly <= 0 || total <= 0 || paid < 0 || paid > total || !startMonth) {
-        alert("कृपया सर्व ईएमआय माहिती बरोबर भरा.");
-        return;
-      }
-
-      emiPlans.push({ id: Date.now(), title, monthly, total, paid, extraPaidAmt: 0, startMonth, linkedTxIds: [] });
-      document.getElementById("emiTitle").value = "";
-      document.getElementById("emiMonthly").value = "";
-      document.getElementById("emiTotal").value = "";
-      document.getElementById("emiPaid").value = "0";
-      saveAll();
-    }
-
-    function getEndMonthLabel(p) {
-      const remPrincipal = getRemainingPrincipal(p);
-      if (remPrincipal <= 0) return "लोन पूर्ण ✓";
-      const remMonthsNeeded = Math.ceil(remPrincipal / p.monthly);
-      const now = new Date();
-      const endDate = new Date(now.getFullYear(), now.getMonth() + (remMonthsNeeded - 1), 1);
-      return `${marathiMonths[endDate.getMonth()]} ${endDate.getFullYear()}`;
-    }
-
-    function payInstallment(emiId) {
-      const plan = emiPlans.find(p => p.id === emiId);
-      if (!plan) return;
-      const remPrincipal = getRemainingPrincipal(plan);
-      if (remPrincipal <= 0) return;
-
-      const payAmt = Math.min(plan.monthly, remPrincipal);
-      plan.paid += 1;
-      const txId = Date.now();
-
-      transactions.unshift({
-        id: txId,
-        linkedEmiId: plan.id,
-        date: getLocalTodayIST(),
-        type: "खर्च",
-        mode: "यूपीआय/बँक",
-        cat: "लोन हप्ता (डेब्ट ईएमआय)",
-        note: `${plan.title} (हप्ता ${plan.paid}/${plan.total})`,
-        amt: payAmt
-      });
-
-      if (!plan.linkedTxIds) plan.linkedTxIds = [];
-      plan.linkedTxIds.push({ txId, type: "regular", amt: payAmt });
-      saveAll();
-      playVictorySound();
-      launchConfetti();
-    }
-
-    function openExtraPayModal(emiId) {
-      const plan = emiPlans.find(p => p.id === emiId);
-      if (!plan) return;
-      const rem = getRemainingPrincipal(plan);
-      document.getElementById("extraEmiId").value = plan.id;
-      document.getElementById("extraModalInfo").textContent = `${plan.title} — सध्या बाकी मुद्दल: ${formatINR(rem)}`;
-      document.getElementById("extraPayAmt").value = "";
-      document.getElementById("extraModal").classList.add("open");
-    }
-
-    function submitExtraPayment() {
-      const emiId = Number(document.getElementById("extraEmiId").value);
-      const plan = emiPlans.find(p => p.id === emiId);
-      if (!plan) return;
-
-      const rem = getRemainingPrincipal(plan);
-      const extraAmt = Number(document.getElementById("extraPayAmt").value);
-      if (extraAmt <= 0 || extraAmt > rem) {
-        alert(`कृपया ₹१ ते ${formatINR(rem)} दरम्यान रक्कम टाका.`);
-        return;
-      }
-
-      plan.extraPaidAmt = Number(plan.extraPaidAmt || 0) + extraAmt;
-      const txId = Date.now();
-
-      transactions.unshift({
-        id: txId,
-        linkedEmiId: plan.id,
-        date: getLocalTodayIST(),
-        type: "खर्च",
-        mode: "यूपीआय/बँक",
-        cat: "लोन हप्ता (डेब्ट ईएमआय)",
-        note: `${plan.title} (एक्स्ट्रा मुद्दल पेमेंट)`,
-        amt: extraAmt
-      });
-
-      if (!plan.linkedTxIds) plan.linkedTxIds = [];
-      plan.linkedTxIds.push({ txId, type: "extra", amt: extraAmt });
-      closeModal("extraModal");
-      saveAll();
-      playVictorySound();
-      launchConfetti();
-    }
-
-    function undoInstallment(emiId) {
-      const plan = emiPlans.find(p => p.id === emiId);
-      if (!plan || !plan.linkedTxIds || plan.linkedTxIds.length === 0) return;
-      const lastAction = plan.linkedTxIds.pop();
-      if (typeof lastAction === "number") {
-        plan.paid = Math.max(0, plan.paid - 1);
-        transactions = transactions.filter(t => t.id !== lastAction);
-      } else {
-        if (lastAction.type === "regular") plan.paid = Math.max(0, plan.paid - 1);
-        else if (lastAction.type === "extra") plan.extraPaidAmt = Math.max(0, Number(plan.extraPaidAmt || 0) - lastAction.amt);
-        transactions = transactions.filter(t => t.id !== lastAction.txId);
-      }
-      saveAll();
-    }
-
-    function deleteEmiPlan(emiId) {
-      if (!confirm("हा ईएमआय प्लॅन डिलीट करायचा का?")) return;
-      emiPlans = emiPlans.filter(p => p.id !== emiId);
-      saveAll();
-    }
-
-    function renderEmis() {
-      const tbody = document.getElementById("emiBody");
-      let totalRem = 0;
-
-      if (emiPlans.length === 0) {
-        document.getElementById("emiTotalRemainingBadge").textContent = "एकूण बाकी लोन: ₹०";
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">कोणताही ईएमआय प्लॅन ॲड केलेला नाही.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = emiPlans.map(p => {
-        const remAmt = getRemainingPrincipal(p);
-        totalRem += remAmt;
-        const isDone = remAmt <= 0;
-        const endLabel = getEndMonthLabel(p);
-        const extraNote = Number(p.extraPaidAmt || 0) > 0 ? `<br><span style="font-size:10.5px; color:#15803d;">+ एक्स्ट्रा: ${formatINR(p.extraPaidAmt)}</span>` : "";
-
-        return `
-          <tr>
-            <td><strong>${p.title}</strong>${extraNote}</td>
-            <td class="amt-emi">${formatINR(p.monthly)}</td>
-            <td><strong>${p.paid}</strong> / ${p.total}</td>
-            <td style="font-weight:700; color:${isDone ? '#15803d' : '#b91c1c'};">${formatINR(remAmt)}</td>
-            <td><span class="badge ${isDone ? 'badge-jama' : 'badge-emi'}">${endLabel}</span></td>
-            <td style="display:flex; gap:4px; flex-wrap:wrap;">
-              ${!isDone ? `<button class="btn-pay" onclick="payInstallment(${p.id})">हप्ता भरा ✓</button>` : ''}
-              ${!isDone ? `<button class="btn-extra" onclick="openExtraPayModal(${p.id})">+ एक्स्ट्रा</button>` : ''}
-              ${(p.linkedTxIds && p.linkedTxIds.length > 0) ? `<button class="btn-icon" onclick="undoInstallment(${p.id})">↩</button>` : ''}
-              <button class="btn-icon btn-del" onclick="deleteEmiPlan(${p.id})">✕</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-
-      document.getElementById("emiTotalRemainingBadge").textContent = `एकूण बाकी लोन: ${formatINR(totalRem)}`;
-    }
-
-    function updateSimulator() {
-      const extra = Number(document.getElementById("simSlider").value);
-      document.getElementById("simExtraVal").textContent = formatINR(extra);
-      const resEl = document.getElementById("simResultText");
-
-      const totalRem = emiPlans.reduce((s, p) => s + getRemainingPrincipal(p), 0);
-      const totalMonthlyEmi = emiPlans.reduce((s, p) => s + (getRemainingPrincipal(p) > 0 ? p.monthly : 0), 0);
-
-      if (totalRem <= 0 || totalMonthlyEmi <= 0) {
-        resEl.textContent = "सध्या कोणतेही बाकी लोन नाही. तुम्ही कर्जमुक्त आहात! 🎉";
-        return;
-      }
-
-      const normalMonths = Math.ceil(totalRem / totalMonthlyEmi);
-      const newMonths = Math.ceil(totalRem / (totalMonthlyEmi + extra));
-      const savedMonths = normalMonths - newMonths;
-
-      const now = new Date();
-      const targetDate = new Date(now.getFullYear(), now.getMonth() + newMonths, 1);
-      const targetLabel = `${marathiMonths[targetDate.getMonth()]} ${targetDate.getFullYear()}`;
-
-      resEl.innerHTML = extra > 0
-        ? `दरमहा ${formatINR(extra)} एक्स्ट्रा भरल्यास तुमचे लोन <strong>${targetLabel}</strong> मध्ये पूर्ण होईल (${savedMonths} महिने आधी!).`
-        : `सध्याच्या वेगाने (${formatINR(totalMonthlyEmi)}/महिना) तुमचे संपूर्ण लोन <strong>${targetLabel}</strong> पर्यंत संपेल.`;
-    }
-
-    function addUdhar() {
-      const person = document.getElementById("udharPerson").value.trim();
-      const type = document.getElementById("udharType").value;
-      const amt = Number(document.getElementById("udharAmt").value);
-      const note = document.getElementById("udharNote").value.trim() || "-";
-
-      if (!person || amt <= 0) {
-        alert("कृपया व्यक्तीचे नाव आणि योग्य रक्कम टाका.");
-        return;
-      }
-
-      udharList.unshift({ id: Date.now(), date: getLocalTodayIST(), person, type, amt, note });
-      document.getElementById("udharPerson").value = "";
-      document.getElementById("udharAmt").value = "";
-      document.getElementById("udharNote").value = "";
-      saveAll();
-    }
-
-    function settleUdhar(id) {
-      const item = udharList.find(u => u.id === id);
-      if (!item) return;
-      if (!confirm(`${item.person} यांचे ${formatINR(item.amt)} पूर्ण झाले (Settle) म्हणून काढून टाकायचे का?`)) return;
-      udharList = udharList.filter(u => u.id !== id);
-      gameState.settledUdharCount = Number(gameState.settledUdharCount || 0) + 1;
-      saveAll();
-    }
-
-    function renderUdhar() {
-      const tbody = document.getElementById("udharBody");
-      let yene = 0, dene = 0;
-
-      udharList.forEach(u => {
-        if (u.type === "येणे") yene += Number(u.amt);
-        else dene += Number(u.amt);
-      });
-
-      document.getElementById("badgeYene").textContent = `येणे: ${formatINR(yene)}`;
-      document.getElementById("badgeDene").textContent = `देणे: ${formatINR(dene)}`;
-
-      if (udharList.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:18px;">कोणतेही उसनवार बाकी नाही.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = udharList.map(u => {
-        const isYene = u.type === "येणे";
-        return `
-          <tr>
-            <td><strong>${u.person}</strong><br><span style="font-size:10.5px; color:#64748b;">${u.date}</span></td>
-            <td><span class="badge ${isYene ? 'badge-jama' : 'badge-kharch'}">${isYene ? 'येणे बाकी' : 'देणे बाकी'}</span></td>
-            <td>${u.note}</td>
-            <td class="${isYene ? 'amt-jama' : 'amt-kharch'}">${formatINR(u.amt)}</td>
-            <td><button class="btn-pay" onclick="settleUdhar(${u.id})">पूर्ण झाले ✓</button></td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function renderMonthWise() {
-      const tbody = document.getElementById("monthBody");
-      if (transactions.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:16px;">कोणतीही नोंद उपलब्ध नाही.</td></tr>`;
-        return;
-      }
-
-      const monthMap = {};
-      transactions.forEach(t => {
-        const ym = t.date.slice(0, 7);
-        if (!monthMap[ym]) monthMap[ym] = { jama: 0, kharch: 0, emi: 0 };
-        const amt = Number(t.amt);
-        if (normalizeType(t.type) === "जमा") monthMap[ym].jama += amt;
-        else {
-          monthMap[ym].kharch += amt;
-          if (isLoanCategory(t.cat)) monthMap[ym].emi += amt;
+        if (imeis.length === 1) {
+          selectImeiValue(imeis[0]);
+        } else if (imeis.length > 1) {
+          hint.innerText = 'Box var 2 IMEI sapadle (IMEI 1 / IMEI 2) — ek nivada:';
+          imeis.forEach((num, idx) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-whatsapp';
+            b.innerText = `IMEI ${idx + 1}: ${num}`;
+            b.onclick = () => selectImeiValue(num);
+            choicesDiv.appendChild(b);
+          });
+        } else {
+          hint.innerText = '❌ 15-digit IMEI clear disla nahi. Flash on kara kinva "📱 Phone Camera" ne javalun photo kadha.';
         }
-      });
-
-      tbody.innerHTML = Object.keys(monthMap).sort((a, b) => b.localeCompare(a)).map(ym => {
-        const m = monthMap[ym];
-        const net = m.jama - m.kharch;
-        return `
-          <tr>
-            <td><strong>${formatMonthMarathi(ym)}</strong></td>
-            <td class="amt-jama">+ ${formatINR(m.jama)}</td>
-            <td class="amt-kharch">- ${formatINR(m.kharch)}</td>
-            <td class="amt-emi">${formatINR(m.emi)}</td>
-            <td style="font-weight:800; color:${net >= 0 ? '#15803d' : '#b91c1c'};">${formatINR(net)}</td>
-          </tr>
-        `;
-      }).join("");
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerText = '📸 Read IMEI';
+        hint.innerText = 'Error reading image. Punha prayatna kara.';
+      }
     }
 
-    function renderCategoryChart() {
-      const container = document.getElementById("catChartBody");
-      const scope = document.getElementById("chartScope").value;
-      const curYM = getLocalTodayIST().slice(0, 7);
+    function selectImeiValue(imei) {
+      items[activeScanIndex].imei = imei;
+      stopScanner();
+      renderItemsForm();
+      updatePreview();
+    }
 
-      const catTotals = {};
-      let grandKharch = 0;
+    function stopScanner() {
+      if (nativeBarcodeTimer) {
+        clearInterval(nativeBarcodeTimer);
+        nativeBarcodeTimer = null;
+      }
+      if (scanStream) {
+        scanStream.getTracks().forEach(t => t.stop());
+        scanStream = null;
+      }
+      torchOn = false;
+      document.getElementById('scannerModal').classList.add('hidden');
+    }
 
-      transactions.forEach(t => {
-        if (normalizeType(t.type) !== "खर्च") return;
-        if (scope === "MONTH" && !t.date.startsWith(curYM)) return;
-        const amt = Number(t.amt);
-        catTotals[t.cat] = (catTotals[t.cat] || 0) + amt;
-        grandKharch += amt;
+    function addItem(data = null) {
+      items.push(data || {
+        model: '',
+        imei: '',
+        battery: '',
+        charger: '',
+        hsn: '',
+        qty: '',
+        rate: ''
       });
+      renderItemsForm();
+      updatePreview();
+    }
 
-      const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-      if (entries.length === 0) {
-        container.innerHTML = `<p style="text-align:center; color:#64748b; padding:16px;">कोणताही खर्च नोंदवलेला नाही.</p>`;
+    function removeItem(index) {
+      if (items.length === 1) {
+        alert('At least one item row is required.');
         return;
       }
+      items.splice(index, 1);
+      renderItemsForm();
+      updatePreview();
+    }
 
-      container.innerHTML = entries.map(([catName, amt]) => {
-        const pct = Math.round((amt / grandKharch) * 100);
-        const isLoan = isLoanCategory(catName);
-        return `
-          <div class="cat-item">
-            <div class="cat-top">
-              <span>${catName}</span>
-              <span style="color:${isLoan ? '#1d4ed8' : '#b91c1c'};">${formatINR(amt)} (${pct}%)</span>
+    function updateItemField(index, field, value) {
+      items[index][field] = value;
+      updatePreview();
+    }
+
+    function renderItemsForm() {
+      const container = document.getElementById('itemsContainer');
+      container.innerHTML = '';
+      items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-box';
+        div.innerHTML = `
+          <div class="item-header">
+            <span>Item #${idx + 1}</span>
+            ${items.length > 1 ? `<button class="btn btn-danger" onclick="removeItem(${idx})">Remove</button>` : ''}
+          </div>
+          <div class="grid">
+            <div class="form-group">
+              <label>Item / Model Name *</label>
+              <input type="text" value="${item.model}" oninput="updateItemField(${idx}, 'model', this.value)" />
             </div>
-            <div class="cat-bar-bg">
-              <div class="cat-bar-fill" style="width:${pct}%; background:${isLoan ? '#1d4ed8' : '#00529b'};"></div>
+            <div class="form-group">
+              <label>IMEI No.</label>
+              <div class="imei-group">
+                <input type="text" value="${item.imei}" oninput="updateItemField(${idx}, 'imei', this.value)" />
+                <button type="button" class="btn btn-scan" onclick="startScanner(${idx})" title="Scan IMEI">📷 Scan</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Battery No.</label>
+              <input type="text" value="${item.battery}" oninput="updateItemField(${idx}, 'battery', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Charger No.</label>
+              <input type="text" value="${item.charger}" oninput="updateItemField(${idx}, 'charger', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>HSN Code</label>
+              <input type="text" value="${item.hsn}" oninput="updateItemField(${idx}, 'hsn', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Quantity *</label>
+              <input type="number" min="1" value="${item.qty}" oninput="updateItemField(${idx}, 'qty', this.value)" />
+            </div>
+            <div class="form-group">
+              <label>Rate (₹) *</label>
+              <input type="number" min="0" value="${item.rate}" oninput="updateItemField(${idx}, 'rate', this.value)" />
             </div>
           </div>
         `;
-      }).join("");
+        container.appendChild(div);
+      });
     }
 
-    function copyWhatsAppReport() {
-      const curYM = getLocalTodayIST().slice(0, 7);
-      let mJama = 0, mKharch = 0, mEmi = 0;
-      transactions.forEach(t => {
-        if (!t.date.startsWith(curYM)) return;
-        const amt = Number(t.amt);
-        if (normalizeType(t.type) === "जमा") mJama += amt;
-        else {
-          mKharch += amt;
-          if (isLoanCategory(t.cat)) mEmi += amt;
-        }
+    function calculateTotals(targetItems = items, targetGstMode = null, targetGstPct = null) {
+      let rawSum = 0;
+      targetItems.forEach(it => {
+        const q = parseFloat(it.qty) || 0;
+        const r = parseFloat(it.rate) || 0;
+        rawSum += q * r;
       });
 
-      const totalBakiLoan = emiPlans.reduce((sum, p) => sum + getRemainingPrincipal(p), 0);
-      const msg = [
-        `📊 *माझा हिशोब - मासिक रिपोर्ट (${formatMonthMarathi(curYM)})*`,
-        `────────────────────`,
-        `✅ *जमा:* ${formatINR(mJama)}`,
-        `🔻 *खर्च वजा:* -${formatINR(mKharch)}`,
-        `💰 *शिल्लक:* ${formatINR(mJama - mKharch)}`,
-        `🏦 *लोन भरले:* ${formatINR(mEmi)}`,
-        `🎯 *एकूण बाकी लोन:* ${formatINR(totalBakiLoan)}`,
-        `────────────────────`
-      ].join("\n");
+      const gstMode = targetGstMode !== null ? targetGstMode : document.getElementById('gstMode').value;
+      const gstPct = targetGstPct !== null ? parseFloat(targetGstPct) : (parseFloat(document.getElementById('gstPercent').value) || 0);
 
-      navigator.clipboard.writeText(msg).then(() => {
-        alert("व्हॉट्सॲप रिपोर्ट कॉपी झाला आहे! आता Paste करा.");
-      }).catch(() => prompt("हा रिपोर्ट कॉपी करा:", msg));
+      let subTotal = rawSum;
+      let cgst = 0;
+      let sgst = 0;
+      let grandTotal = rawSum;
+
+      if (gstMode === 'exclusive' && gstPct > 0) {
+        const totalTax = (rawSum * gstPct) / 100;
+        cgst = totalTax / 2;
+        sgst = totalTax / 2;
+        grandTotal = rawSum + totalTax;
+      } else if (gstMode === 'inclusive' && gstPct > 0) {
+        subTotal = rawSum / (1 + gstPct / 100);
+        const totalTax = rawSum - subTotal;
+        cgst = totalTax / 2;
+        sgst = totalTax / 2;
+        grandTotal = rawSum;
+      }
+
+      return { subTotal, cgst, sgst, grandTotal, gstMode, gstPct };
     }
 
-    function exportCSV() {
-      let csv = "\uFEFFतारीख,महिना,प्रकार,मोड,कॅटेगरी,तपशील,रक्कम\n";
-      transactions.forEach(t => {
-        const safeNote = `"${String(t.note).replace(/"/g, '""')}"`;
-        csv += `${t.date},${t.date.slice(0, 7)},${normalizeType(t.type)},${t.mode || "यूपीआय/बँक"},"${t.cat}",${safeNote},${t.amt}\n`;
+    function updatePreview() {
+      document.getElementById('pInvNo').innerText = document.getElementById('invNo').value || '-';
+      document.getElementById('pDate').innerText = formatDateDisplay(document.getElementById('invDate').value);
+      document.getElementById('pCustName').innerText = document.getElementById('custName').value || '-';
+      document.getElementById('pCustMobile').innerText = document.getElementById('custMobile').value || '-';
+      document.getElementById('pCustGst').innerText = document.getElementById('custGst').value || '-';
+      document.getElementById('pPayMode').innerText = document.getElementById('payMode').value;
+
+      const tbody = document.getElementById('pItemsBody');
+      tbody.innerHTML = '';
+
+      items.forEach((it, idx) => {
+        const q = parseFloat(it.qty) || 0;
+        const r = parseFloat(it.rate) || 0;
+        const amt = q * r;
+
+        let details = `<strong>${it.model || '-'}</strong>`;
+        if (it.imei) details += `<br><span style="font-size:0.9em;">IMEI: ${it.imei}</span>`;
+        if (it.battery) details += `<br><span style="font-size:0.9em;">Battery No: ${it.battery}</span>`;
+        if (it.charger) details += `<br><span style="font-size:0.9em;">Charger No: ${it.charger}</span>`;
+        if (it.hsn) details += `<br><span style="font-size:0.88em; color:#555;">HSN: ${it.hsn}</span>`;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="fit">${idx + 1}</td>
+          <td class="particulars-col">${details}</td>
+          <td class="fit num">${q || ''}</td>
+          <td class="fit num">${r ? r.toLocaleString('en-IN') : ''}</td>
+          <td class="fit num"><strong>${amt ? amt.toLocaleString('en-IN') : '0'}</strong></td>
+        `;
+        tbody.appendChild(tr);
       });
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `maza_hishob_${getLocalTodayIST()}.csv`;
-      a.click();
+
+      const totals = calculateTotals();
+      const halfRate = totals.gstMode === 'none' ? 0 : (totals.gstPct / 2);
+
+      document.getElementById('pSubTotal').innerText = '₹' + totals.subTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('pCgstRate').innerText = halfRate;
+      document.getElementById('pSgstRate').innerText = halfRate;
+      document.getElementById('pCgstAmt').innerText = '₹' + totals.cgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('pSgstAmt').innerText = '₹' + totals.sgst.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById('pGrandTotal').innerText = '₹' + Math.round(totals.grandTotal).toLocaleString('en-IN');
     }
 
-    async function shareBackupJSON() {
-      const fileName = `maza_hishob_backup_${getLocalTodayIST()}.json`;
-      const dataStr = JSON.stringify({ transactions, emiPlans, udharList, monthlyBudget, gameState }, null, 2);
-      const file = new File([dataStr], fileName, { type: "application/json" });
+    function saveBill() {
+      const custName = document.getElementById('custName').value.trim();
+      if (!custName) {
+        alert('Please enter Customer Name before saving.');
+        return;
+      }
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({
-            files: [file],
-            title: "माझा हिशोब बॅकअप",
-            text: `माझा हिशोब डेटा बॅकअप (${getLocalTodayIST()})`
-          });
-          localStorage.setItem(STORAGE_LAST_BACKUP, String(Date.now()));
-          checkBackupNudge();
-          renderGameZone();
-        } catch (err) {
-          if (err.name !== "AbortError") backupJSON();
-        }
+      const totals = calculateTotals();
+      const billObj = {
+        firmId: activeFirm.id,
+        firmName: activeFirm.name,
+        invNo: document.getElementById('invNo').value.trim(),
+        date: document.getElementById('invDate').value,
+        custName,
+        custMobile: document.getElementById('custMobile').value.trim(),
+        custGst: document.getElementById('custGst').value.trim(),
+        payMode: document.getElementById('payMode').value,
+        gstMode: document.getElementById('gstMode').value,
+        gstPercent: document.getElementById('gstPercent').value,
+        grandTotal: Math.round(totals.grandTotal),
+        items: JSON.parse(JSON.stringify(items))
+      };
+
+      const bills = getBills();
+      const existingIdx = bills.findIndex(b => b.invNo === billObj.invNo && (b.firmName || 'CELL CITY') === billObj.firmName);
+      if (existingIdx >= 0) {
+        if (!confirm(`Bill #${billObj.invNo} (${billObj.firmName}) aadhi pasun save ahe. Update karayche ka?`)) return;
+        bills[existingIdx] = billObj;
       } else {
-        backupJSON();
+        bills.unshift(billObj);
+      }
+      setBills(bills);
+      alert(`Bill #${billObj.invNo} (${billObj.firmName}) saved successfully!`);
+    }
+
+    function buildPlainTextReceipt() {
+      const custName = document.getElementById('custName').value.trim() || 'Customer';
+      const invNo = document.getElementById('invNo').value;
+      const date = formatDateDisplay(document.getElementById('invDate').value);
+      const totals = calculateTotals();
+
+      let itemLines = items.map((it, i) => {
+        const q = parseFloat(it.qty) || 0;
+        const r = parseFloat(it.rate) || 0;
+        return `${i + 1}. ${it.model || 'Item'}${it.imei ? ' (IMEI: ' + it.imei + ')' : ''} - ₹${(q * r).toLocaleString('en-IN')}`;
+      }).join('\n');
+
+      return `*${activeFirm.name} - TAX INVOICE*\n` +
+        `${activeFirm.addr}\n` +
+        `------------------------\n` +
+        `*Bill No:* #${invNo}\n` +
+        `*Date:* ${date}\n` +
+        `*Customer:* ${custName}\n` +
+        `------------------------\n` +
+        `${itemLines}\n` +
+        `------------------------\n` +
+        `*Taxable:* ₹${totals.subTotal.toFixed(2)}\n` +
+        `*CGST + SGST:* ₹${(totals.cgst + totals.sgst).toFixed(2)}\n` +
+        `*Total Amount:* ₹${Math.round(totals.grandTotal).toLocaleString('en-IN')}\n` +
+        `Thank you for shopping at ${activeFirm.name}!`;
+    }
+
+    function shareWhatsApp() {
+      let phone = document.getElementById('custMobile').value.replace(/\D/g, '');
+      if (phone.length === 10) phone = '91' + phone;
+      const msg = encodeURIComponent(buildPlainTextReceipt());
+      const url = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+      window.open(url, '_blank');
+    }
+
+    /* DIRECT SHARE AS EXACT PRINT-STYLE PNG IMAGE */
+    async function shareBillImage() {
+      const btn = document.getElementById('btnShareImg');
+      const paper = document.getElementById('invoicePaper');
+      const invNo = document.getElementById('invNo').value.trim() || 'Invoice';
+      const custName = document.getElementById('custName').value.trim() || 'Customer';
+
+      if (typeof html2canvas === 'undefined') {
+        alert('Internet connection check kara (Image generator load zale nahi).');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = '⏳ Creating Image...';
+
+      const cloneWrapper = document.createElement('div');
+      cloneWrapper.style.position = 'fixed';
+      cloneWrapper.style.left = '-9999px';
+      cloneWrapper.style.top = '0';
+      cloneWrapper.style.width = '794px';
+      cloneWrapper.style.background = '#ffffff';
+      cloneWrapper.style.padding = '16px';
+
+      const clonedPaper = paper.cloneNode(true);
+      clonedPaper.style.width = '100%';
+      clonedPaper.style.minWidth = '100%';
+      clonedPaper.style.border = '2px solid #000000';
+      cloneWrapper.appendChild(clonedPaper);
+      document.body.appendChild(cloneWrapper);
+
+      try {
+        const canvas = await html2canvas(cloneWrapper, {
+          scale: 2.2,
+          width: 794,
+          windowWidth: 794,
+          backgroundColor: '#ffffff',
+          useCORS: true
+        });
+
+        document.body.removeChild(cloneWrapper);
+
+        canvas.toBlob(async (blob) => {
+          btn.disabled = false;
+          btn.innerText = '📤 Direct Share';
+
+          if (!blob) {
+            alert('Image tayar karnyat adchan aali.');
+            return;
+          }
+
+          const cleanFirm = activeFirm.name.replace(/\s+/g, '_');
+          const fileName = `${cleanFirm}_Bill_${invNo}.png`;
+          const file = new File([blob], fileName, { type: 'image/png' });
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+              await navigator.share({
+                files: [file],
+                title: `${activeFirm.name} Invoice #${invNo}`,
+                text: `Tax Invoice #${invNo} - ${custName}`
+              });
+            } catch (err) {}
+          } else {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert('Bill Image download keli ahe!');
+          }
+        }, 'image/png');
+      } catch (err) {
+        if (document.body.contains(cloneWrapper)) document.body.removeChild(cloneWrapper);
+        btn.disabled = false;
+        btn.innerText = '📤 Direct Share';
+        alert('Error creating bill image.');
       }
     }
 
-    function backupJSON() {
-      const data = JSON.stringify({ transactions, emiPlans, udharList, monthlyBudget, gameState }, null, 2);
-      const blob = new Blob([data], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `maza_hishob_backup_${getLocalTodayIST()}.json`;
+    function downloadBackup() {
+      const bills = getBills();
+      if (bills.length === 0) {
+        alert('Backup ghenyapoorvi kamit kami ek bill save kara.');
+        return;
+      }
+      const dataStr = JSON.stringify(bills, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `All_Firms_Bills_Backup_${today}.json`;
+      document.body.appendChild(a);
       a.click();
-      localStorage.setItem(STORAGE_LAST_BACKUP, String(Date.now()));
-      checkBackupNudge();
-      renderGameZone();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
-    function restoreJSON(event) {
+    function restoreBackup(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = function(e) {
         try {
-          const parsed = JSON.parse(e.target.result);
-          if (Array.isArray(parsed.transactions)) transactions = parsed.transactions;
-          if (Array.isArray(parsed.emiPlans)) emiPlans = parsed.emiPlans;
-          if (Array.isArray(parsed.udharList)) udharList = parsed.udharList;
-          if (parsed.monthlyBudget) monthlyBudget = Number(parsed.monthlyBudget);
-          if (parsed.gameState) gameState = parsed.gameState;
-          saveAll();
-          alert("बॅकअप यशस्वीरित्या रिस्टोअर झाला!");
+          const imported = JSON.parse(e.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid format');
+          const current = getBills();
+          const map = new Map();
+          current.forEach(b => map.set((b.firmName || 'CELL CITY') + '_' + b.invNo, b));
+          imported.forEach(b => map.set((b.firmName || 'CELL CITY') + '_' + b.invNo, b));
+          const merged = Array.from(map.values());
+          setBills(merged);
+          renderHistory();
+          alert(`Backup restore successful! Total bills: ${merged.length}`);
         } catch (err) {
-          alert("चुकीची बॅकअप फाईल आहे.");
+          alert('Chukichi backup file! Krupaya valid .json backup file nivada.');
         }
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
-    init();
+    function backupToWhatsApp() {
+      const bills = getBills();
+      if (bills.length === 0) {
+        alert('No saved bills to backup.');
+        return;
+      }
+      let lines = bills.map((b, idx) => {
+        const tot = b.grandTotal || Math.round(calculateTotals(b.items, b.gstMode, b.gstPercent).grandTotal);
+        return `${idx + 1}) [${b.firmName || 'CELL CITY'}] #${b.invNo} | ${formatDateDisplay(b.date)} | ${b.custName} | ₹${tot.toLocaleString('en-IN')}`;
+      }).join('%0A');
+
+      const msg = `*ALL FIRMS BILLS BACKUP (${bills.length} Bills)*%0A------------------------%0A${lines}`;
+      window.open(`https://wa.me/?text=${msg}`, '_blank');
+    }
+
+    function deleteBillProtected(invNo, custName, firmName) {
+      const step1 = confirm(`⚠️ Lock Alert: [${firmName}] Bill #${invNo} (${custName}) delete karayche ahe ka?`);
+      if (!step1) return;
+      const step2 = prompt(`Bill #${invNo} kayamche delete karnyasathi box madhe DELETE type kara:`);
+      if (step2 !== 'DELETE') {
+        alert('Bill delete cancel zale. Tumcha bill surakshit ahe.');
+        return;
+      }
+      const bills = getBills().filter(b => !(b.invNo === invNo && (b.firmName || 'CELL CITY') === firmName));
+      setBills(bills);
+      renderHistory();
+      alert(`Bill #${invNo} delete zale.`);
+    }
+
+    function switchTab(tab) {
+      document.getElementById('tabCreate').classList.toggle('active', tab === 'create');
+      document.getElementById('tabHistory').classList.toggle('active', tab === 'history');
+      document.getElementById('sectionCreate').classList.toggle('hidden', tab !== 'create');
+      document.getElementById('sectionHistory').classList.toggle('hidden', tab !== 'history');
+      if (tab === 'history') renderHistory();
+    }
+
+    function renderHistory() {
+      const bills = getBills();
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const list = document.getElementById('historyList');
+      list.innerHTML = '';
+
+      const filtered = bills.filter(b =>
+        b.custName.toLowerCase().includes(q) ||
+        (b.custMobile && b.custMobile.includes(q)) ||
+        b.invNo.toLowerCase().includes(q) ||
+        (b.firmName && b.firmName.toLowerCase().includes(q))
+      );
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<p style="color:#666; text-align:center; padding:20px;">No saved bills found.</p>';
+        return;
+      }
+
+      filtered.forEach(bill => {
+        const total = bill.grandTotal || Math.round(calculateTotals(bill.items, bill.gstMode, bill.gstPercent).grandTotal);
+        const fName = bill.firmName || 'CELL CITY';
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `
+          <div>
+            <span style="font-size:0.7rem; background:#fdf2f5; color:var(--primary); padding:2px 6px; border-radius:4px; font-weight:700;">${fName}</span>
+            <div style="margin-top:3px;"><strong>#${bill.invNo} • ${bill.custName}</strong></div>
+            <div style="font-size:0.8rem; color:#555;">${formatDateDisplay(bill.date)} • ${bill.custMobile || '-'}</div>
+            <div style="font-size:0.78rem; color:var(--accent); margin-top:2px;">${bill.items.map(i => i.model).filter(Boolean).join(', ')}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700; font-size:0.95rem;">₹${total.toLocaleString('en-IN')}</div>
+            <div class="history-actions">
+              <button class="btn btn-outline" style="padding:5px 10px; font-size:0.78rem;" onclick="loadBill('${bill.invNo}', '${fName.replace(/'/g, "\\'")}')">Open</button>
+              <button class="btn btn-danger" onclick="deleteBillProtected('${bill.invNo}', '${bill.custName.replace(/'/g, "\\'")}', '${fName.replace(/'/g, "\\'")}')">🔒 Delete</button>
+            </div>
+          </div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function loadBill(invNo, firmName) {
+      const bills = getBills();
+      const bill = bills.find(b => b.invNo === invNo && (b.firmName || 'CELL CITY') === firmName);
+      if (!bill) return;
+
+      const firms = getFirms();
+      const matchedFirm = firms.find(f => f.name === firmName);
+      if (matchedFirm) {
+        activeFirm = matchedFirm;
+        applyFirmToUI();
+      }
+
+      document.getElementById('invNo').value = bill.invNo;
+      document.getElementById('invDate').value = bill.date;
+      document.getElementById('custName').value = bill.custName;
+      document.getElementById('custMobile').value = bill.custMobile;
+      document.getElementById('custGst').value = bill.custGst || '';
+      document.getElementById('payMode').value = bill.payMode || 'Cash';
+      document.getElementById('gstMode').value = bill.gstMode || 'inclusive';
+      document.getElementById('gstPercent').value = bill.gstPercent || '18';
+      items = JSON.parse(JSON.stringify(bill.items));
+
+      renderItemsForm();
+      updatePreview();
+      switchTab('create');
+    }
+
+    function resetNewBill() {
+      const bills = getBills();
+      const maxNo = bills.reduce((max, b) => Math.max(max, parseInt(b.invNo) || 25050), 25050);
+      document.getElementById('invNo').value = maxNo + 1;
+      document.getElementById('invDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('custName').value = '';
+      document.getElementById('custMobile').value = '';
+      document.getElementById('custGst').value = '';
+      items = [];
+      addItem();
+      switchTab('create');
+    }
+
+    window.onload = function () {
+      const bills = getBills();
+      document.getElementById('billCount').innerText = bills.length;
+      applyFirmToUI();
+      resetNewBill();
+      openFirmSelector();
+    };
   </script>
 </body>
 </html>
