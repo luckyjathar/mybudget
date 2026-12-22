@@ -182,7 +182,7 @@
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
       display: none;
       flex-direction: column;
-      min-width: 215px;
+      min-width: 225px;
       overflow: hidden;
       z-index: 30;
     }
@@ -467,7 +467,7 @@
     .cat-bar-bg { height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
     .cat-bar-fill { height: 100%; background: var(--primary); }
 
-    /* मोडल (Edit, Extra, Game Zone) */
+    /* मोडल (Edit, Extra, Game Zone, Admin) */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -493,6 +493,26 @@
       gap: 10px;
       max-height: 90vh;
       overflow-y: auto;
+    }
+
+    /* Admin Modal Dark Theme */
+    .modal-box.admin-modal {
+      background: #0f172a;
+      color: #fff;
+      border: 1.5px solid #38bdf8;
+    }
+
+    .admin-key-out {
+      background: #1e293b;
+      border: 1.5px dashed #4ade80;
+      color: #4ade80;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      display: none;
     }
 
     .modal-box.game-modal {
@@ -670,6 +690,8 @@
       <button class="btn-sm" onclick="copyWhatsAppReport()">📲 रिपोर्ट</button>
       <button class="btn-sm" onclick="toggleDataMenu(event)">⚙️ डेटा ▾</button>
       <div class="dropdown-menu" id="dataMenu">
+        <!-- हा Admin ऑप्शन फक्त तुमच्या (Admin) डिव्हाइसवरच दिसेल -->
+        <button id="btnAdminMenu" onclick="openAdminKeyGen()" style="display:none; background:#fefce8; color:#854d0e; font-weight:800;">👑 Admin: Key Generator</button>
         <button onclick="shareBackupJSON()" style="color:#00529b; font-weight:700;">📤 शेअर बॅकअप (WhatsApp / Drive)</button>
         <button onclick="backupJSON()">💾 बॅकअप फाईल डाउनलोड करा</button>
         <button onclick="document.getElementById('restoreFile').click()">📂 बॅकअप रिस्टोअर करा</button>
@@ -906,6 +928,23 @@
     </div>
   </main>
 
+  <!-- 👑 ADMIN KEY GENERATOR MODAL (फक्त Admin डिव्हाइससाठी) -->
+  <div class="modal-backdrop" id="adminModal">
+    <div class="modal-box admin-modal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="color:#38bdf8; font-size:16px;">👑 Admin: Unlock Key Generator</h3>
+        <button class="btn-sm" onclick="closeModal('adminModal')">✕</button>
+      </div>
+      <p style="font-size:12px; color:#94a3b8;">
+        ग्राहकाने पाठवलेला Device ID (उदा. MH-482915) खाली टाकून त्याची Unlock Key तयार करा:
+      </p>
+      <input type="text" id="adminCustDevId" placeholder="MH-XXXXXX टाका" style="background:#1e293b; color:#fff; border-color:#475569; text-align:center; font-weight:800; font-size:16px; text-transform:uppercase;" />
+      <button class="btn-add" style="padding:10px; font-size:13.5px;" onclick="generateCustomerKey()">⚡ Unlock Key तयार करा</button>
+      <div class="admin-key-out" id="adminKeyOutput">PRO-000000</div>
+      <button class="btn-pay" id="btnCopyAdminMsg" style="display:none; padding:10px; font-size:13px;" onclick="copyAdminWhatsAppMsg()">📲 WhatsApp मेसेज कॉपी करा</button>
+    </div>
+  </div>
+
   <!-- 🎮 गेम झोन मोडल -->
   <div class="modal-backdrop" id="gameModal">
     <div class="modal-box game-modal">
@@ -1011,11 +1050,15 @@
   </div>
 
   <script>
-    /* 🔐 DEVICE LOCK & LICENSE KEY ENGINE */
-    const SELLER_WHATSAPP = "919960171047"; // येथे तुमचा WhatsApp नंबर ठेवा
+    /* 🔐 DEVICE LOCK & BUILT-IN ADMIN ENGINE */
+    const SELLER_WHATSAPP = "919960171047";
     const SECRET_SALT = "MAZA_HISHOB_LAKSHYA_2026_PRO";
+    const MASTER_ADMIN_KEY = "LAKSHYA-99"; // ही मास्टर की ज्या डिव्हाइसवर टाकाल तिथे Admin Panel दिसेल
     const STORAGE_DEVICE_ID = "mh_device_id_v1";
     const STORAGE_UNLOCKED_KEY = "mh_unlocked_key_v1";
+    const STORAGE_IS_ADMIN = "mh_is_admin_device_v1";
+
+    let adminReadyMessage = "";
 
     function getOrCreateDeviceId() {
       let devId = localStorage.getItem(STORAGE_DEVICE_ID);
@@ -1041,7 +1084,22 @@
     function isAppLicensed() {
       const devId = getOrCreateDeviceId();
       const savedKey = (localStorage.getItem(STORAGE_UNLOCKED_KEY) || "").trim().toUpperCase();
-      return savedKey === computeExpectedKey(devId) || savedKey === "LAKSHYA-99";
+      return savedKey === computeExpectedKey(devId) || savedKey === MASTER_ADMIN_KEY;
+    }
+
+    function isAdminDevice() {
+      const savedKey = (localStorage.getItem(STORAGE_UNLOCKED_KEY) || "").trim().toUpperCase();
+      return localStorage.getItem(STORAGE_IS_ADMIN) === "true" || savedKey === MASTER_ADMIN_KEY;
+    }
+
+    function applyAdminUI() {
+      const adminBtn = document.getElementById("btnAdminMenu");
+      if (isAdminDevice()) {
+        adminBtn.style.display = "block";
+        document.getElementById("headerSubBrand").textContent = "रोजचा जमा-खर्च • 👑 Admin";
+      } else {
+        adminBtn.style.display = "none";
+      }
     }
 
     function copyDeviceId() {
@@ -1062,13 +1120,19 @@
       const entered = (document.getElementById("unlockKeyInput").value || "").trim().toUpperCase();
       const expected = computeExpectedKey(devId);
 
-      if (entered === expected || entered === "LAKSHYA-99") {
+      if (entered === expected || entered === MASTER_ADMIN_KEY) {
         localStorage.setItem(STORAGE_UNLOCKED_KEY, entered);
+        if (entered === MASTER_ADMIN_KEY) {
+          localStorage.setItem(STORAGE_IS_ADMIN, "true");
+        }
+        applyAdminUI();
         document.getElementById("licenseOverlay").classList.remove("active");
         document.getElementById("licError").style.display = "none";
         playVictorySound();
         launchConfetti();
-        alert("अभिनंदन! 'माझा हिशोब' प्रो आवृत्ती या मोबाईलवर कायमची अनलॉक झाली आहे.");
+        alert(entered === MASTER_ADMIN_KEY
+          ? "👑 Admin मोड सक्रिय! आता '⚙️ डेटा' मेनूमध्ये Key Generator उपलब्ध आहे."
+          : "अभिनंदन! 'माझा हिशोब' प्रो आवृत्ती या मोबाईलवर कायमची अनलॉक झाली आहे.");
       } else {
         document.getElementById("licError").style.display = "block";
       }
@@ -1076,7 +1140,37 @@
 
     function showLicenseInfo() {
       const devId = getOrCreateDeviceId();
-      alert(`✅ लायसन्स सक्रिय (Active)\n\nDevice ID: ${devId}\nस्थिती: या डिव्हाइससाठी रजिस्टर्ड`);
+      const adminStatus = isAdminDevice() ? "👑 Admin Device (Key Generator सक्रिय)" : "👤 Customer Pro License";
+      alert(`✅ लायसन्स सक्रिय (Active)\n\nDevice ID: ${devId}\nप्रकार: ${adminStatus}`);
+    }
+
+    function openAdminKeyGen() {
+      if (!isAdminDevice()) return;
+      document.getElementById("adminCustDevId").value = "";
+      document.getElementById("adminKeyOutput").style.display = "none";
+      document.getElementById("btnCopyAdminMsg").style.display = "none";
+      document.getElementById("adminModal").classList.add("open");
+    }
+
+    function generateCustomerKey() {
+      const custId = (document.getElementById("adminCustDevId").value || "").trim().toUpperCase();
+      if (!custId) {
+        alert("कृपया ग्राहकाचा Device ID टाका.");
+        return;
+      }
+      const key = computeExpectedKey(custId);
+      const outEl = document.getElementById("adminKeyOutput");
+      outEl.textContent = key;
+      outEl.style.display = "block";
+      document.getElementById("btnCopyAdminMsg").style.display = "block";
+
+      adminReadyMessage = `धन्यवाद! तुमचे *माझा हिशोब (प्रो)* ॲप ॲक्टिव्हेट करण्यासाठी खालील माहिती वापरा:\n\n📱 *Device ID:* ${custId}\n🔑 *Unlock Key:* ${key}\n\nॲपमध्ये ही Key टाकून अनलॉक करा.`;
+    }
+
+    function copyAdminWhatsAppMsg() {
+      navigator.clipboard.writeText(adminReadyMessage).then(() => {
+        alert("WhatsApp मेसेज कॉपी झाला आहे! आता ग्राहकाच्या चॅटमध्ये Paste करा.");
+      }).catch(() => prompt("हा मेसेज कॉपी करा:", adminReadyMessage));
     }
 
     /* मुख्य ॲप डेटा व लॉजिक */
@@ -1185,6 +1279,8 @@
       if (!isAppLicensed()) {
         document.getElementById("licenseOverlay").classList.add("active");
       }
+
+      applyAdminUI();
 
       if (savedPin && savedPin.length === 4) {
         document.getElementById("pinOverlay").classList.add("active");
@@ -1397,7 +1493,6 @@
       }
     }
 
-    /* 🎮 डीप गेमिफिकेशन इंजिन */
     function calculateStreak() {
       const uniqueDates = [...new Set(transactions.map(t => t.date))].sort((a, b) => b.localeCompare(a));
       if (uniqueDates.length === 0) return 0;
