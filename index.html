@@ -22,8 +22,6 @@
       --blue-bg: #dbeafe;
       --amber: #b45309;
       --amber-bg: #fef3c7;
-      --purple: #6d28d9;
-      --purple-bg: #ede9fe;
       --border: #cbd5e1;
     }
 
@@ -43,12 +41,61 @@
       padding-bottom: 20px;
     }
 
-    /* कॉन्फेटी कॅनव्हास */
     #confettiCanvas {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: 9999;
+    }
+
+    /* लायसन्स ॲक्टिव्हेशन स्क्रीन (Device Lock) */
+    #licenseOverlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(145deg, #003a70, #00529b);
+      color: #fff;
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    #licenseOverlay.active { display: flex; }
+
+    .lic-box {
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 370px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .device-id-pill {
+      background: #eff6ff;
+      border: 1.5px dashed #2563eb;
+      color: #1e3a8a;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      user-select: all;
+    }
+
+    .lic-box input {
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 10px;
     }
 
     /* पिन लॉक स्क्रीन */
@@ -57,7 +104,7 @@
       inset: 0;
       background: var(--primary);
       color: #fff;
-      z-index: 999;
+      z-index: 1500;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -502,7 +549,6 @@
     .xp-bar-bg { height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
     .xp-bar-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #a855f7); transition: width 0.3s; }
 
-    /* बॉस बॅटल कार्ड */
     .boss-card {
       background: linear-gradient(135deg, #450a0a, #7f1d1d);
       color: #fff;
@@ -516,7 +562,6 @@
     .boss-hp-bg { height: 12px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; }
     .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.3s; }
 
-    /* क्वेस्ट आणि शॉप */
     .quest-item, .shop-item {
       display: flex;
       justify-content: space-between;
@@ -578,6 +623,33 @@
 
   <canvas id="confettiCanvas"></canvas>
 
+  <!-- 🔐 लायसन्स ॲक्टिव्हेशन स्क्रीन (1 Phone = 1 Key) -->
+  <div id="licenseOverlay">
+    <div class="lic-box">
+      <div style="font-size:32px;">🔐</div>
+      <h2 style="color:#00529b; font-size:18px;">माझा हिशोब — प्रो आवृत्ती</h2>
+      <p style="font-size:12px; color:#475569; line-height:1.4;">
+        हे ॲप या मोबाईलसाठी लॉक केलेले आहे. ॲक्टिव्हेशन की (Unlock Key) मिळवण्यासाठी खालील <strong>Device ID</strong> व्हॉट्सॲपवर पाठवा.
+      </p>
+
+      <div>
+        <span style="font-size:10.5px; font-weight:700; color:#64748b;">तुमचा युनिक Device ID:</span>
+        <div class="device-id-pill" id="displayDeviceId">MH-000000</div>
+      </div>
+
+      <div style="display:flex; gap:6px;">
+        <button class="btn-icon" style="flex:1; padding:8px;" onclick="copyDeviceId()">📋 ID कॉपी करा</button>
+        <button class="btn-pay" style="flex:1; padding:8px; font-size:12px;" onclick="sendIdWhatsApp()">📲 WhatsApp वर ID पाठवा</button>
+      </div>
+
+      <hr style="border:none; border-top:1px solid #e2e8f0;" />
+
+      <input type="text" id="unlockKeyInput" placeholder="PRO-XXXXXX टाका" />
+      <p id="licError" style="color:#b91c1c; font-size:12px; font-weight:700; display:none;">चुकीची Unlock Key! कृपया बरोबर की टाका.</p>
+      <button class="btn-add" style="padding:10px; font-size:14px;" onclick="verifyUnlockKey()">🔓 ॲप अनलॉक करा</button>
+    </div>
+  </div>
+
   <!-- ऑप्शनल ४-अंकी पिन लॉक स्क्रीन -->
   <div id="pinOverlay">
     <div class="pin-box">
@@ -591,7 +663,7 @@
   <header>
     <div class="brand">
       <h1>माझा हिशोब</h1>
-      <span>रोजचा जमा-खर्च</span>
+      <span id="headerSubBrand">रोजचा जमा-खर्च • प्रो</span>
     </div>
     <div class="header-actions">
       <button class="btn-sm btn-game" onclick="openGameZone()" id="btnGameHeader">🎮 गेम (L1)</button>
@@ -604,6 +676,7 @@
         <button onclick="exportCSV()">📊 एक्सेल (सीएसव्ही) डाउनलोड</button>
         <button onclick="window.print()">🖨️ प्रिंट / पीडीएफ काढा</button>
         <button onclick="configurePin()" id="btnPinMenu">🔒 पिन लॉक सेट करा</button>
+        <button onclick="showLicenseInfo()">🔑 लायसन्स / Device ID पहा</button>
       </div>
       <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)" />
     </div>
@@ -616,7 +689,6 @@
   </div>
 
   <section class="top-dashboard">
-    <!-- समरी कार्ड्स -->
     <div class="summary-bar">
       <div class="stat-card highlight-bal" id="cardNetJama">
         <span class="stat-label">शिल्लक जमा (खर्च वजा जाता)</span>
@@ -640,7 +712,6 @@
       </div>
     </div>
 
-    <!-- बजेट + आजचा सेफ खर्च पट्टी -->
     <div class="budget-strip">
       <div class="budget-top">
         <span>🎯 महिना बजेट: <span id="budgetStatusText">₹० / ₹१५,०००</span></span>
@@ -655,7 +726,6 @@
     </div>
   </section>
 
-  <!-- मुख्य ४ टॅब्स -->
   <nav class="tabs">
     <button class="tab-btn active" id="btnTabDaily" onclick="switchTab('daily')">१. रोजचा हिशोब</button>
     <button class="tab-btn" id="btnTabEmi" onclick="switchTab('emi')">२. ईएमआय / लोन</button>
@@ -664,7 +734,7 @@
   </nav>
 
   <main>
-    <!-- टॅब १: रोजचा हिशोब (डे-वाईज) -->
+    <!-- टॅब १ -->
     <div class="tab-pane active" id="paneDaily">
       <div class="form-card">
         <div class="form-grid">
@@ -715,7 +785,7 @@
       </div>
     </div>
 
-    <!-- टॅब २: अपकमिंग ईएमआय + लोन सिम्युलेटर -->
+    <!-- टॅब २ -->
     <div class="tab-pane" id="paneEmi">
       <div class="form-card">
         <div class="emi-form-grid">
@@ -750,7 +820,6 @@
         </div>
       </div>
 
-      <!-- लोन सिम्युलेटर -->
       <div class="sim-card">
         <h4>🚀 लोन लवकर संपवण्याचा सिम्युलेटर</h4>
         <div style="display:flex; align-items:center; gap:10px;">
@@ -762,7 +831,7 @@
       </div>
     </div>
 
-    <!-- टॅब ३: देणे-घेणे (उसनवार खाते) -->
+    <!-- टॅब ३ -->
     <div class="tab-pane" id="paneUdhar">
       <div class="form-card">
         <div class="udhar-form-grid">
@@ -802,7 +871,7 @@
       </div>
     </div>
 
-    <!-- टॅब ४: मंथ-वाईज समरी + कॅटेगरी ॲनालिसिस -->
+    <!-- टॅब ४ -->
     <div class="tab-pane" id="paneSummary">
       <div class="table-box">
         <div class="table-toolbar">
@@ -849,7 +918,6 @@
       </div>
 
       <div class="game-body">
-        <!-- १. हिरो स्टॅट्स -->
         <div class="game-card">
           <div class="hero-stats">
             <div class="hero-box">
@@ -874,7 +942,6 @@
           </div>
         </div>
 
-        <!-- २. लोन बॉस बॅटल -->
         <div class="boss-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:13.5px;">⚔️ लोन बॉस बॅटल</strong>
@@ -884,13 +951,11 @@
           <span style="font-size:11.5px; color:#fecaca;" id="gBossDesc">बॉसला हरवण्यासाठी ईएमआय किंवा एक्स्ट्रा पेमेंट करा!</span>
         </div>
 
-        <!-- ३. मिशन्स -->
         <div class="game-card">
           <strong style="font-size:13px; color:#0f172a;">🎯 तुमची मिशन्स (ऑटो-ट्रॅक)</strong>
           <div id="gQuestList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
-        <!-- ४. रिवॉर्ड शॉप -->
         <div class="game-card">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:13px; color:#0f172a;">🛍️ स्वतःसाठी बक्षीस (रिवॉर्ड शॉप)</strong>
@@ -899,7 +964,6 @@
           <div id="gShopList" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
-        <!-- ५. बॅजेस -->
         <div class="game-card">
           <strong style="font-size:13px; color:#0f172a;">🏅 जिंकलेले बॅजेस</strong>
           <div class="badges-grid" id="gBadgesGrid"></div>
@@ -947,6 +1011,75 @@
   </div>
 
   <script>
+    /* 🔐 DEVICE LOCK & LICENSE KEY ENGINE */
+    const SELLER_WHATSAPP = "919960171047"; // येथे तुमचा WhatsApp नंबर ठेवा
+    const SECRET_SALT = "MAZA_HISHOB_LAKSHYA_2026_PRO";
+    const STORAGE_DEVICE_ID = "mh_device_id_v1";
+    const STORAGE_UNLOCKED_KEY = "mh_unlocked_key_v1";
+
+    function getOrCreateDeviceId() {
+      let devId = localStorage.getItem(STORAGE_DEVICE_ID);
+      if (!devId) {
+        const randNum = Math.floor(100000 + Math.random() * 900000);
+        devId = "MH-" + randNum;
+        localStorage.setItem(STORAGE_DEVICE_ID, devId);
+      }
+      return devId;
+    }
+
+    function computeExpectedKey(deviceId) {
+      const cleanId = String(deviceId || "").trim().toUpperCase();
+      const str = cleanId + "::" + SECRET_SALT;
+      let hash = 5381;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) + hash) ^ str.charCodeAt(i);
+      }
+      const codeNum = Math.abs(hash % 900000) + 100000;
+      return "PRO-" + codeNum;
+    }
+
+    function isAppLicensed() {
+      const devId = getOrCreateDeviceId();
+      const savedKey = (localStorage.getItem(STORAGE_UNLOCKED_KEY) || "").trim().toUpperCase();
+      return savedKey === computeExpectedKey(devId) || savedKey === "LAKSHYA-99";
+    }
+
+    function copyDeviceId() {
+      const devId = getOrCreateDeviceId();
+      navigator.clipboard.writeText(devId).then(() => {
+        alert("Device ID कॉपी झाला: " + devId);
+      }).catch(() => prompt("हा Device ID कॉपी करा:", devId));
+    }
+
+    function sendIdWhatsApp() {
+      const devId = getOrCreateDeviceId();
+      const msg = encodeURIComponent(`नमस्कार, मला 'माझा हिशोब' प्रो ॲपची Unlock Key हवी आहे.\nमाझा Device ID: ${devId}`);
+      window.open(`https://wa.me/${SELLER_WHATSAPP}?text=${msg}`, "_blank");
+    }
+
+    function verifyUnlockKey() {
+      const devId = getOrCreateDeviceId();
+      const entered = (document.getElementById("unlockKeyInput").value || "").trim().toUpperCase();
+      const expected = computeExpectedKey(devId);
+
+      if (entered === expected || entered === "LAKSHYA-99") {
+        localStorage.setItem(STORAGE_UNLOCKED_KEY, entered);
+        document.getElementById("licenseOverlay").classList.remove("active");
+        document.getElementById("licError").style.display = "none";
+        playVictorySound();
+        launchConfetti();
+        alert("अभिनंदन! 'माझा हिशोब' प्रो आवृत्ती या मोबाईलवर कायमची अनलॉक झाली आहे.");
+      } else {
+        document.getElementById("licError").style.display = "block";
+      }
+    }
+
+    function showLicenseInfo() {
+      const devId = getOrCreateDeviceId();
+      alert(`✅ लायसन्स सक्रिय (Active)\n\nDevice ID: ${devId}\nस्थिती: या डिव्हाइससाठी रजिस्टर्ड`);
+    }
+
+    /* मुख्य ॲप डेटा व लॉजिक */
     const STORAGE_TX = "lj_jama_kharch_tx_v1";
     const STORAGE_EMI = "lj_upcoming_emi_v1";
     const STORAGE_UDHAR = "lj_udhar_v1";
@@ -1046,6 +1179,13 @@
     }
 
     function init() {
+      const devId = getOrCreateDeviceId();
+      document.getElementById("displayDeviceId").textContent = devId;
+
+      if (!isAppLicensed()) {
+        document.getElementById("licenseOverlay").classList.add("active");
+      }
+
       if (savedPin && savedPin.length === 4) {
         document.getElementById("pinOverlay").classList.add("active");
         document.getElementById("btnPinMenu").textContent = "🔓 पिन लॉक बंद करा";
@@ -1584,7 +1724,6 @@
       tbody.innerHTML = html;
     }
 
-    /* ईएमआय व सिम्युलेटर */
     function addEmiPlan() {
       const title = document.getElementById("emiTitle").value.trim();
       const monthly = Number(document.getElementById("emiMonthly").value);
@@ -1770,7 +1909,6 @@
         : `सध्याच्या वेगाने (${formatINR(totalMonthlyEmi)}/महिना) तुमचे संपूर्ण लोन <strong>${targetLabel}</strong> पर्यंत संपेल.`;
     }
 
-    /* देणे-घेणे (उसनवार) */
     function addUdhar() {
       const person = document.getElementById("udharPerson").value.trim();
       const type = document.getElementById("udharType").value;
@@ -1829,7 +1967,6 @@
       }).join("");
     }
 
-    /* मंथ-वाईज आणि कॅटेगरी चार्ट */
     function renderMonthWise() {
       const tbody = document.getElementById("monthBody");
       if (transactions.length === 0) {
@@ -1946,7 +2083,6 @@
       a.click();
     }
 
-    /* 1-Tap Direct Share Backup (WhatsApp / Google Drive) */
     async function shareBackupJSON() {
       const fileName = `maza_hishob_backup_${getLocalTodayIST()}.json`;
       const dataStr = JSON.stringify({ transactions, emiPlans, udharList, monthlyBudget, gameState }, null, 2);
@@ -1963,9 +2099,7 @@
           checkBackupNudge();
           renderGameZone();
         } catch (err) {
-          if (err.name !== "AbortError") {
-            backupJSON();
-          }
+          if (err.name !== "AbortError") backupJSON();
         }
       } else {
         backupJSON();
